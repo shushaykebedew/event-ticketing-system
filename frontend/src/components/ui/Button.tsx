@@ -13,47 +13,23 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-brand text-white hover:bg-brand-hover focus-visible:ring-brand',
-  secondary:
-    'bg-navy text-white hover:bg-navy-soft focus-visible:ring-navy',
-  outline:
-    'border border-outline-variant bg-surface-card text-ink hover:bg-surface-low focus-visible:ring-brand',
-  ghost:
-    'text-ink-muted hover:text-ink hover:bg-surface-low focus-visible:ring-brand',
-  danger:
-    'bg-[#B91C1C] text-white hover:bg-[#991B1B] focus-visible:ring-[#B91C1C]',
+  primary: 'bg-brand text-white shadow-[0_7px_18px_rgba(109,74,255,.18)] hover:bg-brand-hover hover:shadow-[0_10px_24px_rgba(109,74,255,.24)] focus-visible:ring-brand',
+  secondary: 'bg-navy text-white hover:bg-navy-soft focus-visible:ring-navy',
+  outline: 'border border-outline-variant bg-white text-ink hover:border-brand/30 hover:bg-brand-soft/50 focus-visible:ring-brand',
+  ghost: 'text-ink-muted hover:bg-surface-low hover:text-ink focus-visible:ring-brand',
+  danger: 'bg-[#c63d55] text-white hover:bg-[#a92d43] focus-visible:ring-[#c63d55]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-xs',
-  md: 'px-4 py-2 text-sm',
-  lg: 'px-5 py-3 text-sm',
+  sm: 'min-h-9 rounded-[10px] px-3.5 py-2 text-xs',
+  md: 'min-h-10 rounded-xl px-4 py-2.5 text-[13px]',
+  lg: 'min-h-12 rounded-xl px-5 py-3 text-[13px]',
 };
 
-export function Button({
-  variant = 'primary',
-  size = 'md',
-  isLoading = false,
-  leftIcon,
-  rightIcon,
-  disabled,
-  className = '',
-  children,
-  type = 'button',
-  ...props
-}: ButtonProps) {
+export function Button({ variant = 'primary', size = 'md', isLoading = false, leftIcon, rightIcon, disabled, className = '', children, type = 'button', ...props }: ButtonProps) {
   return (
-    <button
-      type={type}
-      disabled={disabled || isLoading}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors duration-120 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
-      {...props}
-    >
-      {isLoading ? (
-        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-      ) : (
-        leftIcon
-      )}
+    <button type={type} disabled={disabled || isLoading} className={\`inline-flex items-center justify-center gap-2 font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-55 \${VARIANT_CLASSES[variant]} \${SIZE_CLASSES[size]} \${className}\`} {...props}>
+      {isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : leftIcon}
       <span>{children}</span>
       {!isLoading ? rightIcon : null}
     </button>
