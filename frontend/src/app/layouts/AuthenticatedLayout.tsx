@@ -55,7 +55,7 @@ export function AuthenticatedLayout() {
     { label: 'Log out', icon: <LogOut className="h-4 w-4" aria-hidden="true" />, variant: 'danger', onSelect: () => { logout(); navigate('/', { replace: true }); } },
   ];
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    \`group flex items-center gap-3 rounded-xl px-3.5 py-3 text-[13px] font-semibold transition-all \${isActive ? 'bg-brand text-white shadow-[0_8px_20px_rgba(109,74,255,.22)]' : 'text-ink-muted hover:bg-surface-low hover:text-ink'}\`;
+    `group flex items-center gap-3 rounded-xl px-3.5 py-3 text-[13px] font-semibold transition-all ${isActive ? 'bg-brand text-white shadow-[0_8px_20px_rgba(109,74,255,.22)]' : 'text-ink-muted hover:bg-surface-low hover:text-ink'}`;
 
   const sidebarContent = (
     <div className="flex h-full flex-col">

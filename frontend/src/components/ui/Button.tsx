@@ -28,7 +28,7 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 
 export function Button({ variant = 'primary', size = 'md', isLoading = false, leftIcon, rightIcon, disabled, className = '', children, type = 'button', ...props }: ButtonProps) {
   return (
-    <button type={type} disabled={disabled || isLoading} className={\`inline-flex items-center justify-center gap-2 font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-55 \${VARIANT_CLASSES[variant]} \${SIZE_CLASSES[size]} \${className}\`} {...props}>
+    <button type={type} disabled={disabled || isLoading} className={`inline-flex items-center justify-center gap-2 font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-55 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`} {...props}>
       {isLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : leftIcon}
       <span>{children}</span>
       {!isLoading ? rightIcon : null}
