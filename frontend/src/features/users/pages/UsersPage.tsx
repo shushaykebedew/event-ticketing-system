@@ -154,9 +154,7 @@ export function UsersPage() {
                   <th className="px-6 py-3">Role</th>
                   <th className="px-6 py-3">Status</th>
                   <th className="px-6 py-3">Joined</th>
-                  {isSystemAdmin ? (
-                    <th className="px-6 py-3 text-right">Actions</th>
-                  ) : null}
+                  <th className="px-6 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
@@ -180,31 +178,29 @@ export function UsersPage() {
                       <td className="px-6 py-4 text-xs text-ink-muted tabular-nums">
                         {formatEventDate(u.date_joined)}
                       </td>
-                      {isSystemAdmin ? (
-                        <td className="px-6 py-4 text-right">
-                          <div className="inline-flex items-center gap-3">
+                      <td className="px-6 py-4 text-right">
+                        <div className="inline-flex items-center gap-3">
+                          <RowAction
+                            icon={Eye}
+                            label="View"
+                            onClick={() => setViewTarget(u)}
+                          />
+                          <RowAction
+                            icon={UserCog}
+                            label="Edit"
+                            tone="brand"
+                            onClick={() => setEditTarget(u)}
+                          />
+                          {u.id !== currentUser?.id ? (
                             <RowAction
-                              icon={Eye}
-                              label="View"
-                              onClick={() => setViewTarget(u)}
+                              icon={Trash2}
+                              label="Delete"
+                              tone="danger"
+                              onClick={() => setDeleteTarget(u)}
                             />
-                            <RowAction
-                              icon={UserCog}
-                              label="Edit"
-                              tone="brand"
-                              onClick={() => setEditTarget(u)}
-                            />
-                            {u.id !== currentUser?.id ? (
-                              <RowAction
-                                icon={Trash2}
-                                label="Delete"
-                                tone="danger"
-                                onClick={() => setDeleteTarget(u)}
-                              />
-                            ) : null}
-                          </div>
-                        </td>
-                      ) : null}
+                          ) : null}
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -233,6 +229,7 @@ export function UsersPage() {
       {editTarget ? (
         <EditUserModal
           user={editTarget}
+          isSystemAdmin={isSystemAdmin}
           onClose={() => setEditTarget(null)}
           onSaved={(updated) => {
             setEditTarget(null);

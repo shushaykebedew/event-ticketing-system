@@ -80,10 +80,15 @@ class UserManagementListCreateView(generics.ListCreateAPIView):
 
 
 class UserManagementDetailView(generics.RetrieveUpdateDestroyAPIView):
-    permission_classes = [IsAuthenticated, IsSystemAdmin]
+    permission_classes = [IsAuthenticated, IsOrganizer]
     serializer_class = AdminUserSerializer
-    queryset = User.objects.all()
     http_method_names = ["get", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_system_admin:
+            return User.objects.all()
+        return User.objects.filter(role=User.Role.DOOR_STAFF)
 
     def perform_destroy(self, instance):
         if instance.pk == self.request.user.pk:

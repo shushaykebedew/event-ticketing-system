@@ -456,7 +456,30 @@ class UserManagementAPITests(APITestCase):
         self.assertFalse(User.objects.filter(pk=self.attendee.pk).exists())
 
         self._authenticate(self.organizer)
+        # Organizer cannot access admin user
+        org_admin_access = self.client.delete(
+            reverse("accounts:user-detail", kwargs={"pk": self.admin.pk})
+        )
+        self.assertEqual(org_admin_access.status_code, status.HTTP_404_NOT_FOUND)
+
+        # Organizer cannot promote door staff to organizer or system admin
+        org_promote = self.client.patch(
+            reverse("accounts:user-detail", kwargs={"pk": self.door_staff.pk}),
+            data={"role": User.Role.ORGANIZER, "is_staff": True},
+            format="json",
+        )
+        self.assertEqual(org_promote.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Organizer can update and delete door staff
+        org_patch = self.client.patch(
+            reverse("accounts:user-detail", kwargs={"pk": self.door_staff.pk}),
+            data={"first_name": "UpdatedGate"},
+            format="json",
+        )
+        self.assertEqual(org_patch.status_code, status.HTTP_200_OK)
+
         org_delete = self.client.delete(
             reverse("accounts:user-detail", kwargs={"pk": self.door_staff.pk})
         )
-        self.assertEqual(org_delete.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(org_delete.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(User.objects.filter(pk=self.door_staff.pk).exists())

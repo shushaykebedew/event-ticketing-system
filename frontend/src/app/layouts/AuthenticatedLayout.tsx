@@ -4,7 +4,6 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  PlusCircle,
   QrCode,
   ShieldCheck,
   Ticket,
@@ -45,11 +44,6 @@ const ROLE_NAV_ITEMS: Record<UserRole, readonly NavItem[]> = {
     { label: 'My Events', to: '/organizer/events', icon: Calendar, end: true },
     { label: 'Tickets & Attendees', to: '/organizer/tickets', icon: Ticket },
     { label: 'Users & Staff', to: '/organizer/users', icon: Users },
-    {
-      label: 'Create Event',
-      to: '/organizer/events/new',
-      icon: PlusCircle,
-    },
     { label: 'Profile', to: '/organizer/profile', icon: UserIcon },
   ],
   door_staff: [

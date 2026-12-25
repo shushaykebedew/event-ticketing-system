@@ -28,11 +28,17 @@ const FIELDS = [
 
 interface EditUserModalProps {
   user: ManagedUser;
+  isSystemAdmin: boolean;
   onClose: () => void;
   onSaved: (user: ManagedUser) => void;
 }
 
-export function EditUserModal({ user, onClose, onSaved }: EditUserModalProps) {
+export function EditUserModal({
+  user,
+  isSystemAdmin,
+  onClose,
+  onSaved,
+}: EditUserModalProps) {
   const updateUser = useUpdateUser();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -106,19 +112,23 @@ export function EditUserModal({ user, onClose, onSaved }: EditUserModalProps) {
             {...register('last_name')}
           />
         </div>
-        <Select
-          label="Role"
-          value={role}
-          options={ROLE_OPTIONS}
-          disabled={isSubmitting}
-          onChange={(value) => setValue('role', value as UserRole)}
-        />
-        <Checkbox
-          label="System Administrator (is_staff)"
-          disabled={isSubmitting}
-          error={errors.is_staff?.message}
-          {...register('is_staff')}
-        />
+        {isSystemAdmin ? (
+          <>
+            <Select
+              label="Role"
+              value={role}
+              options={ROLE_OPTIONS}
+              disabled={isSubmitting}
+              onChange={(value) => setValue('role', value as UserRole)}
+            />
+            <Checkbox
+              label="System Administrator (is_staff)"
+              disabled={isSubmitting}
+              error={errors.is_staff?.message}
+              {...register('is_staff')}
+            />
+          </>
+        ) : null}
         <Checkbox
           label="Account Active"
           disabled={isSubmitting}

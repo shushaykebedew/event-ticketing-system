@@ -1,9 +1,21 @@
-import { Ban, Calendar, Eye, PlusCircle, Send, Trash2, Users } from 'lucide-react';
+import {
+  Ban,
+  Calendar,
+  Eye,
+  MoreHorizontal,
+  Pencil,
+  PlusCircle,
+  Send,
+  Ticket,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { Button } from '../../../components/ui/Button';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
+import { Dropdown, type DropdownItem } from '../../../components/ui/Dropdown';
 import { RowAction } from '../../../components/ui/RowAction';
 import { TableSkeleton } from '../../../components/ui/TableSkeleton';
 import { Card, CardContent } from '../../../components/ui/Card';
@@ -56,6 +68,58 @@ export function OrganizerEventsPage() {
   const [cancelTarget, setCancelTarget] = useState<OrganizerEvent | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<OrganizerEvent | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+
+  function buildEventActions(event: OrganizerEvent): DropdownItem[] {
+    const items: DropdownItem[] = [];
+
+    if (event.status !== 'cancelled') {
+      items.push({
+        label: 'Edit Event',
+        icon: <Pencil className="w-4 h-4" aria-hidden="true" />,
+        onSelect: () => navigate(`/organizer/events/${event.slug}/edit`),
+      });
+    }
+
+    if (event.status === 'draft') {
+      items.push({
+        label: 'Publish Event',
+        icon: <Send className="w-4 h-4" aria-hidden="true" />,
+        onSelect: () => setPublishTarget(event),
+      });
+    }
+
+    if (event.status !== 'cancelled') {
+      items.push({
+        label: 'Manage Door Staff',
+        icon: <Users className="w-4 h-4" aria-hidden="true" />,
+        onSelect: () => setStaffTarget(event),
+      });
+    }
+
+    items.push({
+      label: 'View Tickets',
+      icon: <Ticket className="w-4 h-4" aria-hidden="true" />,
+      onSelect: () => navigate(`/organizer/events/${event.slug}/tickets`),
+    });
+
+    if (event.status !== 'cancelled') {
+      items.push({
+        label: 'Cancel Event',
+        icon: <Ban className="w-4 h-4" aria-hidden="true" />,
+        variant: 'danger',
+        onSelect: () => setCancelTarget(event),
+      });
+    }
+
+    items.push({
+      label: 'Delete Event',
+      icon: <Trash2 className="w-4 h-4" aria-hidden="true" />,
+      variant: 'danger',
+      onSelect: () => setDeleteTarget(event),
+    });
+
+    return items;
+  }
 
   return (
     <div className="space-y-6">
@@ -138,7 +202,7 @@ export function OrganizerEventsPage() {
           </CardContent>
         </Card>
       ) : (
-        <Card className="overflow-hidden">
+        <Card>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-outline-variant bg-surface-low text-xs font-medium text-ink-muted">
@@ -180,54 +244,27 @@ export function OrganizerEventsPage() {
                       {event.checked_in_count}
                     </td>
                     <td className="px-6 py-4 text-right">
-                      <div className="inline-flex flex-wrap items-center justify-end gap-3">
+                      <div className="inline-flex items-center justify-end gap-2">
                         <RowAction
                           icon={Eye}
                           label="View"
                           onClick={() => setViewTarget(event)}
                         />
-                        {event.status === 'draft' ? (
-                          <RowAction
-                            icon={Send}
-                            label="Publish"
-                            tone="success"
-                            onClick={() => setPublishTarget(event)}
-                          />
-                        ) : null}
-                        {event.status !== 'cancelled' ? (
-                          <RowAction
-                            icon={Users}
-                            label="Staff"
-                            onClick={() => setStaffTarget(event)}
-                          />
-                        ) : null}
-                        <Link
-                          to={`/organizer/events/${event.slug}/tickets`}
-                          className="text-xs font-medium text-ink-muted hover:text-ink hover:underline"
-                        >
-                          Tickets
-                        </Link>
-                        {event.status !== 'cancelled' ? (
-                          <>
-                            <Link
-                              to={`/organizer/events/${event.slug}/edit`}
-                              className="text-xs font-medium text-brand hover:underline"
+                        <Dropdown
+                          align="right"
+                          trigger={
+                            <button
+                              type="button"
+                              aria-label={`More actions for ${event.title}`}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-outline-variant bg-surface-card text-ink-muted hover:bg-surface-low hover:text-ink transition-colors cursor-pointer"
                             >
-                              Edit
-                            </Link>
-                            <RowAction
-                              icon={Ban}
-                              label="Cancel"
-                              tone="warning"
-                              onClick={() => setCancelTarget(event)}
-                            />
-                          </>
-                        ) : null}
-                        <RowAction
-                          icon={Trash2}
-                          label="Delete"
-                          tone="danger"
-                          onClick={() => setDeleteTarget(event)}
+                              <MoreHorizontal
+                                className="w-4 h-4"
+                                aria-hidden="true"
+                              />
+                            </button>
+                          }
+                          items={buildEventActions(event)}
                         />
                       </div>
                     </td>

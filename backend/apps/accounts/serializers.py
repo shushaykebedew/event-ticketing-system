@@ -122,6 +122,16 @@ class AdminUserSerializer(UniqueEmailMixin, serializers.ModelSerializer):
 
     def validate(self, attrs):
         request = self.context.get("request")
+        if request and not request.user.is_system_admin:
+            requested_role = attrs.get("role")
+            if (
+                requested_role is not None
+                and requested_role != User.Role.DOOR_STAFF
+            ) or attrs.get("is_staff") is True:
+                raise PermissionDenied(
+                    "Organizers can only manage non-admin Door Staff accounts."
+                )
+
         if (
             request
             and self.instance is not None

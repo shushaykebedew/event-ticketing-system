@@ -105,7 +105,11 @@ export function DoorStaffCheckInPage() {
                   ? 'Loading events...'
                   : 'Select an event to start checking in'
               }
-              disabled={eventsQuery.isLoading || checkInMutation.isPending}
+              disabled={
+                eventsQuery.isLoading ||
+                checkInMutation.isPending ||
+                events.length === 0
+              }
               onChange={(nextId) => {
                 setEventId(nextId);
                 setSearchParams({ event: nextId }, { replace: true });

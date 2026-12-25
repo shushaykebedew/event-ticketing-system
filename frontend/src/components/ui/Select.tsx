@@ -188,37 +188,43 @@ export function Select({
           aria-label={!label ? ariaLabel : undefined}
           className={`absolute left-0 top-full z-40 mt-1.5 w-full min-w-[200px] max-h-60 overflow-y-auto rounded-xl border border-outline-variant bg-surface-card py-1.5 shadow-md ${menuClassName}`}
         >
-          {options.map((option, index) => {
-            const isSelected = option.value === value;
-            const isHighlighted = index === highlightedIndex;
-            return (
-              <li
-                key={option.value}
-                role="option"
-                aria-selected={isSelected}
-              >
-                <button
-                  type="button"
-                  onMouseEnter={() => setHighlightedIndex(index)}
-                  onClick={() => handleSelect(option.value)}
-                  className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors duration-100 cursor-pointer ${isSelected
-                    ? 'bg-brand-soft text-brand font-medium'
-                    : isHighlighted
-                      ? 'bg-surface-low text-ink'
-                      : 'text-ink hover:bg-surface-low'
-                    }`}
+          {options.length === 0 ? (
+            <li className="px-3.5 py-2.5 text-sm text-ink-muted">
+              No options available
+            </li>
+          ) : (
+            options.map((option, index) => {
+              const isSelected = option.value === value;
+              const isHighlighted = index === highlightedIndex;
+              return (
+                <li
+                  key={option.value}
+                  role="option"
+                  aria-selected={isSelected}
                 >
-                  <span className="truncate">{option.label}</span>
-                  {isSelected ? (
-                    <Check
-                      className="w-4 h-4 text-brand shrink-0"
-                      aria-hidden="true"
-                    />
-                  ) : null}
-                </button>
-              </li>
-            );
-          })}
+                  <button
+                    type="button"
+                    onMouseEnter={() => setHighlightedIndex(index)}
+                    onClick={() => handleSelect(option.value)}
+                    className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors duration-100 cursor-pointer ${isSelected
+                      ? 'bg-brand-soft text-brand font-medium'
+                      : isHighlighted
+                        ? 'bg-surface-low text-ink'
+                        : 'text-ink hover:bg-surface-low'
+                      }`}
+                  >
+                    <span className="truncate">{option.label}</span>
+                    {isSelected ? (
+                      <Check
+                        className="w-4 h-4 text-brand shrink-0"
+                        aria-hidden="true"
+                      />
+                    ) : null}
+                  </button>
+                </li>
+              );
+            })
+          )}
         </ul>
       ) : null}
 
