@@ -4,7 +4,8 @@ from apps.checkins.models import CheckIn
 
 
 class CheckInRequestSerializer(serializers.Serializer):
-    ticket_code = serializers.UUIDField(required=True)
+    ticket_code = serializers.UUIDField()
+    event_id = serializers.IntegerField(min_value=1)
 
 
 class CheckInListSerializer(serializers.ModelSerializer):

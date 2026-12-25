@@ -4,6 +4,7 @@ from apps.tickets.views import (
     AdminPurchaseDetailView,
     AdminPurchaseListView,
     AdminTicketDetailView,
+    MyTicketDetailView,
     MyTicketListView,
     PurchaseCreateView,
     PurchasePayView,
@@ -19,6 +20,11 @@ urlpatterns = [
         name="purchase-pay",
     ),
     path("tickets/mine/", MyTicketListView.as_view(), name="ticket-mine"),
+    path(
+        "tickets/mine/<uuid:code>/",
+        MyTicketDetailView.as_view(),
+        name="ticket-mine-detail",
+    ),
     path(
         "tickets/admin/purchases/",
         AdminPurchaseListView.as_view(),

@@ -5,32 +5,42 @@ User = get_user_model()
 
 
 class IsSystemAdmin(BasePermission):
-    """Allow access only to authenticated staff/superuser administrators."""
+    """Allow access only to system administrators."""
 
     message = "Only system administrators can perform this action."
 
     def has_permission(self, request, view):
         user = request.user
-        return bool(
-            user
-            and user.is_authenticated
-            and (user.is_staff or user.is_superuser)
-        )
+        return user.is_authenticated and user.is_system_admin
 
 
-class IsAdminOrOrganizer(BasePermission):
-    """Allow access to system administrators or organizers."""
+class IsOrganizer(BasePermission):
+    """Allow access to organizers and system administrators."""
 
-    message = "Only administrators or organizers can perform this action."
+    message = "Only organizers can perform this action."
 
     def has_permission(self, request, view):
         user = request.user
-        return bool(
-            user
-            and user.is_authenticated
-            and (
-                user.is_staff
-                or user.is_superuser
-                or getattr(user, "role", None) == User.Role.ORGANIZER
-            )
+        return user.is_authenticated and (
+            user.role == User.Role.ORGANIZER or user.is_system_admin
         )
+
+
+class IsAttendee(BasePermission):
+    """Allow access only to attendees."""
+
+    message = "Only attendees can perform this action."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return user.is_authenticated and user.role == User.Role.ATTENDEE
+
+
+class IsDoorStaff(BasePermission):
+    """Allow access only to door staff."""
+
+    message = "Only door staff can perform this action."
+
+    def has_permission(self, request, view):
+        user = request.user
+        return user.is_authenticated and user.role == User.Role.DOOR_STAFF

@@ -148,6 +148,7 @@ class CheckInServiceTests(TestCase):
             status=Event.Status.PUBLISHED,
             published_at=now,
         )
+        self.event.door_staff.add(self.door_staff)
         self.purchase = Purchase.objects.create(
             attendee=self.attendee,
             event=self.event,
@@ -165,6 +166,7 @@ class CheckInServiceTests(TestCase):
         checkin = check_in_ticket(
             staff=self.door_staff,
             ticket_code=self.ticket.code,
+            event_id=self.event.pk,
         )
 
         self.assertEqual(checkin.ticket, self.ticket)
@@ -177,6 +179,7 @@ class CheckInServiceTests(TestCase):
                 check_in_ticket(
                     staff=user,
                     ticket_code=self.ticket.code,
+                    event_id=self.event.pk,
                 )
 
     def test_invalid_uuid_rejected(self):
@@ -184,6 +187,7 @@ class CheckInServiceTests(TestCase):
             check_in_ticket(
                 staff=self.door_staff,
                 ticket_code="not-a-uuid",
+                event_id=self.event.pk,
             )
 
     def test_nonexistent_ticket_raises_not_found(self):
@@ -191,18 +195,21 @@ class CheckInServiceTests(TestCase):
             check_in_ticket(
                 staff=self.door_staff,
                 ticket_code=uuid.uuid4(),
+                event_id=self.event.pk,
             )
 
     def test_already_checked_in_ticket_raises_error(self):
         check_in_ticket(
             staff=self.door_staff,
             ticket_code=self.ticket.code,
+            event_id=self.event.pk,
         )
 
         with self.assertRaises(TicketAlreadyCheckedInError):
             check_in_ticket(
                 staff=self.door_staff,
                 ticket_code=self.ticket.code,
+                event_id=self.event.pk,
             )
 
     def test_unrelated_integrity_error_propagates_and_rolls_back(self):
@@ -214,6 +221,7 @@ class CheckInServiceTests(TestCase):
                 check_in_ticket(
                     staff=self.door_staff,
                     ticket_code=self.ticket.code,
+                    event_id=self.event.pk,
                 )
 
         self.assertEqual(CheckIn.objects.filter(ticket=self.ticket).count(), 0)
@@ -254,6 +262,7 @@ class CheckInAPITests(APITestCase):
             status=Event.Status.PUBLISHED,
             published_at=now,
         )
+        self.event.door_staff.add(self.door_staff)
         self.purchase = Purchase.objects.create(
             attendee=self.attendee,
             event=self.event,
@@ -275,10 +284,13 @@ class CheckInAPITests(APITestCase):
         token = str(RefreshToken.for_user(user).access_token)
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
 
+    def _payload(self, ticket_code):
+        return {"ticket_code": str(ticket_code), "event_id": self.event.pk}
+
     def test_anonymous_request_is_rejected(self):
         response = self.client.post(
             self.url,
-            data={"ticket_code": str(self.ticket.code)},
+            data=self._payload(self.ticket.code),
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
@@ -287,7 +299,7 @@ class CheckInAPITests(APITestCase):
         self._authenticate(self.attendee)
         response = self.client.post(
             self.url,
-            data={"ticket_code": str(self.ticket.code)},
+            data=self._payload(self.ticket.code),
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
@@ -296,7 +308,7 @@ class CheckInAPITests(APITestCase):
         self._authenticate(self.organizer)
         response = self.client.post(
             self.url,
-            data={"ticket_code": str(self.ticket.code)},
+            data=self._payload(self.ticket.code),
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
@@ -306,7 +318,7 @@ class CheckInAPITests(APITestCase):
         response = self.client.post(
             self.url,
             data={
-                "ticket_code": str(self.ticket.code),
+                **self._payload(self.ticket.code),
                 "checked_in_by": self.attendee.id,
             },
             format="json",
@@ -330,7 +342,7 @@ class CheckInAPITests(APITestCase):
 
         malformed_resp = self.client.post(
             self.url,
-            data={"ticket_code": "invalid-uuid"},
+            data=self._payload("invalid-uuid"),
             format="json",
         )
         self.assertEqual(malformed_resp.status_code, status.HTTP_400_BAD_REQUEST)
@@ -339,7 +351,7 @@ class CheckInAPITests(APITestCase):
         self._authenticate(self.door_staff)
         response = self.client.post(
             self.url,
-            data={"ticket_code": str(uuid.uuid4())},
+            data=self._payload(uuid.uuid4()),
             format="json",
         )
 
@@ -351,19 +363,97 @@ class CheckInAPITests(APITestCase):
         self._authenticate(self.door_staff)
         first_resp = self.client.post(
             self.url,
-            data={"ticket_code": str(self.ticket.code)},
+            data=self._payload(self.ticket.code),
             format="json",
         )
         self.assertEqual(first_resp.status_code, status.HTTP_200_OK)
 
         second_resp = self.client.post(
             self.url,
-            data={"ticket_code": str(self.ticket.code)},
+            data=self._payload(self.ticket.code),
             format="json",
         )
         self.assertEqual(second_resp.status_code, status.HTTP_409_CONFLICT)
         self.assertEqual(second_resp.data["decision"], "refused")
         self.assertIn("reason", second_resp.data)
+
+
+    def _assert_refused_without_checkin(self, payload, reason_fragment):
+        self._authenticate(self.door_staff)
+        response = self.client.post(self.url, data=payload, format="json")
+
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(response.data["decision"], "refused")
+        self.assertEqual(response.data["code"], "not_valid")
+        self.assertIn(reason_fragment, response.data["reason"])
+        self.assertFalse(CheckIn.objects.filter(ticket=self.ticket).exists())
+
+    def test_unassigned_door_staff_cannot_check_in_or_probe_codes(self):
+        self.event.door_staff.remove(self.door_staff)
+        self._authenticate(self.door_staff)
+
+        for code in (self.ticket.code, uuid.uuid4()):
+            response = self.client.post(
+                self.url, data=self._payload(code), format="json"
+            )
+            self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+            self.assertIn("not assigned", response.data["detail"])
+
+        self.assertFalse(CheckIn.objects.exists())
+
+    def test_ticket_for_another_event_is_refused_and_not_used_up(self):
+        other_event = Event.objects.create(
+            organizer=self.organizer,
+            title="Other Door",
+            slug="other-door",
+            description="Another event worked by the same staff.",
+            venue_name="Skylight Hotel",
+            venue_address="Addis Ababa, Ethiopia",
+            starts_at=self.event.starts_at,
+            ends_at=self.event.ends_at,
+            ticket_price=Decimal("100.00"),
+            ticket_quantity=10,
+            status=Event.Status.PUBLISHED,
+        )
+        other_event.door_staff.add(self.door_staff)
+        payload = {
+            "ticket_code": str(self.ticket.code),
+            "event_id": other_event.pk,
+        }
+        self._assert_refused_without_checkin(payload, self.event.title)
+
+        response = self.client.post(
+            self.url,
+            data=self._payload(self.ticket.code),
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_ticket_for_cancelled_event_is_refused(self):
+        self.event.status = Event.Status.CANCELLED
+        self.event.save(update_fields=["status"])
+        self._assert_refused_without_checkin(
+            self._payload(self.ticket.code), "cancelled"
+        )
+
+    def test_ticket_for_ended_event_is_refused(self):
+        now = timezone.now()
+        self.event.starts_at = now - timedelta(hours=5)
+        self.event.ends_at = now - timedelta(hours=1)
+        self.event.save(update_fields=["starts_at", "ends_at"])
+        self._assert_refused_without_checkin(
+            self._payload(self.ticket.code), "ended"
+        )
+
+    def test_event_is_required(self):
+        self._authenticate(self.door_staff)
+        response = self.client.post(
+            self.url,
+            data={"ticket_code": str(self.ticket.code)},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("event_id", response.data)
 
 
 class CheckInConcurrencyTests(TransactionTestCase):
@@ -407,6 +497,7 @@ class CheckInConcurrencyTests(TransactionTestCase):
             status=Event.Status.PUBLISHED,
             published_at=now,
         )
+        self.event.door_staff.add(self.staff1, self.staff2)
         self.purchase = Purchase.objects.create(
             attendee=self.attendee,
             event=self.event,
@@ -440,6 +531,7 @@ class CheckInConcurrencyTests(TransactionTestCase):
                 checkin = check_in_ticket(
                     staff=staff,
                     ticket_code=self.ticket.code,
+                    event_id=self.event.pk,
                 )
                 with lock:
                     admitted.append(checkin.pk)
@@ -544,7 +636,7 @@ class CheckInAdminAPITests(APITestCase):
         )
         list_resp = self.client.get(reverse("checkins:checkin-create"))
         self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(list_resp.data), 1)
+        self.assertEqual(len(list_resp.data["results"]), 1)
 
         del_resp = self.client.delete(
             reverse("checkins:checkin-detail", kwargs={"pk": checkin.pk})

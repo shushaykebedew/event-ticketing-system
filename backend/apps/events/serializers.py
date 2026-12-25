@@ -1,9 +1,11 @@
-from django.core.exceptions import ObjectDoesNotExist, ValidationError as DjangoValidationError
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from apps.events.models import Event
 from apps.events.services.event_service import create_event, update_event
 from apps.tickets.models import Ticket
+
+User = get_user_model()
 
 
 def _validate_non_blank(value: str, field_label: str) -> str:
@@ -18,6 +20,7 @@ class EventSerializer(serializers.ModelSerializer):
         source="organizer.username",
         read_only=True,
     )
+    tickets_available = serializers.SerializerMethodField()
 
     class Meta:
         model = Event
@@ -35,6 +38,7 @@ class EventSerializer(serializers.ModelSerializer):
             "ticket_price",
             "currency",
             "ticket_quantity",
+            "tickets_available",
             "status",
             "published_at",
             "created_at",
@@ -49,6 +53,13 @@ class EventSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def get_tickets_available(self, event) -> int:
+        # List querysets annotate the count; freshly written events do not.
+        sold = getattr(event, "tickets_sold", None)
+        if sold is None:
+            sold = event.tickets.count()
+        return event.ticket_quantity - sold
 
     def validate_title(self, value: str) -> str:
         return _validate_non_blank(value, "Title")
@@ -100,22 +111,13 @@ class EventSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
-        request = self.context["request"]
         return create_event(
-            organizer=request.user,
+            organizer=self.context["request"].user,
             validated_data=validated_data,
         )
 
     def update(self, instance, validated_data):
-        try:
-            return update_event(
-                event=instance,
-                validated_data=validated_data,
-            )
-        except DjangoValidationError as exc:
-            if hasattr(exc, "message_dict"):
-                raise serializers.ValidationError(exc.message_dict) from exc
-            raise serializers.ValidationError(exc.messages) from exc
+        return update_event(event=instance, validated_data=validated_data)
 
 
 class OrganizerEventSerializer(EventSerializer):
@@ -162,9 +164,15 @@ class OrganizerTicketSerializer(serializers.ModelSerializer):
         read_only=True,
     )
     currency = serializers.CharField(source="event.currency", read_only=True)
-    is_checked_in = serializers.SerializerMethodField()
-    checked_in_at = serializers.SerializerMethodField()
-    checked_in_by_username = serializers.SerializerMethodField()
+    is_checked_in = serializers.BooleanField(read_only=True)
+    checked_in_at = serializers.DateTimeField(
+        source="checkin.checked_in_at",
+        read_only=True,
+    )
+    checked_in_by_username = serializers.CharField(
+        source="checkin.checked_in_by.username",
+        read_only=True,
+    )
 
     class Meta:
         model = Ticket
@@ -189,20 +197,19 @@ class OrganizerTicketSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_is_checked_in(self, obj) -> bool:
-        try:
-            return obj.checkin is not None
-        except ObjectDoesNotExist:
-            return False
 
-    def get_checked_in_at(self, obj):
-        try:
-            return obj.checkin.checked_in_at
-        except ObjectDoesNotExist:
-            return None
+class DoorStaffAssignmentSerializer(serializers.Serializer):
+    door_staff = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=User.objects.filter(role=User.Role.DOOR_STAFF, is_active=True),
+    )
 
-    def get_checked_in_by_username(self, obj):
-        try:
-            return obj.checkin.checked_in_by.username
-        except ObjectDoesNotExist:
-            return None
+
+class EventSummarySerializer(serializers.Serializer):
+    total_events = serializers.IntegerField()
+    published = serializers.IntegerField()
+    draft = serializers.IntegerField()
+    cancelled = serializers.IntegerField()
+    capacity = serializers.IntegerField()
+    tickets_sold = serializers.IntegerField()
+    checked_in = serializers.IntegerField()

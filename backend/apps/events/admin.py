@@ -18,3 +18,4 @@ class EventAdmin(admin.ModelAdmin):
     list_filter = ("status", "currency")
     search_fields = ("title", "slug", "venue_name", "organizer__username")
     ordering = ("-created_at",)
+    filter_horizontal = ("door_staff",)

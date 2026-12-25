@@ -15,5 +15,9 @@ class User(AbstractUser):
         default=Role.ATTENDEE,
     )
 
+    @property
+    def is_system_admin(self) -> bool:
+        return self.is_staff or self.is_superuser
+
     def __str__(self):
         return f"{self.username} ({self.role})"

@@ -7,6 +7,10 @@ from django.utils import timezone
 
 from apps.events.models import Event
 from apps.tickets.models import PaymentAttempt, Purchase, Ticket
+from apps.tickets.services.purchase_service import (
+    ensure_capacity,
+    ensure_event_on_sale,
+)
 
 User = get_user_model()
 
@@ -71,79 +75,29 @@ def process_simulated_payment(
                     {"status": "Only pending purchases can be paid."}
                 )
 
-            try:
-                event = Event.objects.select_for_update().get(
-                    pk=purchase.event_id
-                )
-            except Event.DoesNotExist as exc:
-                raise ValidationError(
-                    {"event": "Event does not exist."}
-                ) from exc
+            event = Event.objects.select_for_update().get(pk=purchase.event_id)
+            ensure_event_on_sale(event)
 
-            if event.status != Event.Status.PUBLISHED:
-                raise ValidationError(
-                    {
-                        "event": (
-                            "Tickets can only be purchased for published events."
-                        )
-                    }
-                )
-
-            if PaymentAttempt.objects.filter(
-                transaction_reference=transaction_reference
-            ).exists():
-                raise ValidationError(
-                    {
-                        "transaction_reference": (
-                            "Transaction reference already exists."
-                        )
-                    }
-                )
-
-            now = timezone.now()
-
-            if outcome == PaymentAttempt.Status.FAILED:
-                attempt = PaymentAttempt.objects.create(
-                    purchase=purchase,
-                    status=PaymentAttempt.Status.FAILED,
-                    provider="simulated",
-                    transaction_reference=transaction_reference,
-                    completed_at=now,
-                )
-                purchase.status = Purchase.Status.FAILED
-                purchase.save(update_fields=["status", "updated_at"])
-                return attempt
-
-            sold_tickets = Ticket.objects.filter(event=event).count()
-            available_tickets = event.ticket_quantity - sold_tickets
-            if purchase.quantity > available_tickets:
-                raise ValidationError(
-                    {
-                        "quantity": (
-                            "Requested quantity exceeds available ticket inventory."
-                        )
-                    }
-                )
+            succeeded = outcome == PaymentAttempt.Status.SUCCEEDED
+            if succeeded:
+                ensure_capacity(event, purchase.quantity)
 
             attempt = PaymentAttempt.objects.create(
                 purchase=purchase,
-                status=PaymentAttempt.Status.SUCCEEDED,
-                provider="simulated",
+                status=outcome,
                 transaction_reference=transaction_reference,
-                completed_at=now,
+                completed_at=timezone.now(),
             )
-            purchase.status = Purchase.Status.SUCCEEDED
+            purchase.status = (
+                Purchase.Status.SUCCEEDED if succeeded else Purchase.Status.FAILED
+            )
             purchase.save(update_fields=["status", "updated_at"])
 
-            tickets = [
-                Ticket(
-                    purchase=purchase,
-                    event=event,
-                    attendee=purchase.attendee,
+            if succeeded:
+                Ticket.objects.bulk_create(
+                    Ticket(purchase=purchase, event=event, attendee=attendee)
+                    for _ in range(purchase.quantity)
                 )
-                for _ in range(purchase.quantity)
-            ]
-            Ticket.objects.bulk_create(tickets)
 
             return attempt
     except IntegrityError as exc:

@@ -179,5 +179,9 @@ class Ticket(models.Model):
         if errors:
             raise ValidationError(errors)
 
+    @property
+    def is_checked_in(self) -> bool:
+        return hasattr(self, "checkin")
+
     def __str__(self):
         return f"Ticket {self.code} - {self.event}"

@@ -1,6 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.db.models import ProtectedError
 from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
+from rest_framework.filters import SearchFilter
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -9,7 +11,7 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
 )
 
-from apps.accounts.permissions import IsAdminOrOrganizer, IsSystemAdmin
+from apps.accounts.permissions import IsOrganizer, IsSystemAdmin
 from apps.accounts.serializers import (
     AdminUserCreateSerializer,
     AdminUserSerializer,
@@ -57,7 +59,9 @@ class CurrentUserView(APIView):
 
 
 class UserManagementListCreateView(generics.ListCreateAPIView):
-    permission_classes = [IsAuthenticated, IsAdminOrOrganizer]
+    permission_classes = [IsAuthenticated, IsOrganizer]
+    filter_backends = [SearchFilter]
+    search_fields = ["username", "email", "first_name", "last_name"]
 
     def get_serializer_class(self):
         if self.request.method == "POST":
@@ -66,8 +70,11 @@ class UserManagementListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         user = self.request.user
-        base_qs = User.objects.order_by("-date_joined")
-        if user.is_staff or user.is_superuser:
+        base_qs = User.objects.order_by("-date_joined", "-id")
+        role = self.request.query_params.get("role")
+        if role:
+            base_qs = base_qs.filter(role=role)
+        if user.is_system_admin:
             return base_qs
         return base_qs.filter(role=User.Role.DOOR_STAFF)
 
@@ -78,23 +85,20 @@ class UserManagementDetailView(generics.RetrieveUpdateDestroyAPIView):
     queryset = User.objects.all()
     http_method_names = ["get", "patch", "delete", "head", "options"]
 
-    def destroy(self, request, *args, **kwargs):
-        instance = self.get_object()
-        if instance.pk == request.user.pk:
-            return Response(
-                {"detail": "You cannot delete your own account."},
-                status=status.HTTP_400_BAD_REQUEST,
+    def perform_destroy(self, instance):
+        if instance.pk == self.request.user.pk:
+            raise ValidationError(
+                {"detail": "You cannot delete your own account."}
             )
         try:
             instance.delete()
-        except ProtectedError:
-            return Response(
+        except ProtectedError as exc:
+            raise ValidationError(
                 {
                     "detail": (
                         "Cannot delete user with existing events, purchases, "
-                        "tickets, or check-in records. Deactivate the account instead."
+                        "tickets, or check-in records. Deactivate the account "
+                        "instead."
                     )
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        return Response(status=status.HTTP_204_NO_CONTENT)
+                }
+            ) from exc

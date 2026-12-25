@@ -7,7 +7,24 @@ from rest_framework.exceptions import PermissionDenied
 User = get_user_model()
 
 
-class AttendeeRegistrationSerializer(serializers.ModelSerializer):
+class UniqueEmailMixin:
+    """Normalize emails and enforce case-insensitive uniqueness."""
+
+    def validate_email(self, value: str) -> str:
+        normalized = value.strip().lower()
+        qs = User.objects.filter(email__iexact=normalized)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError(
+                "A user with this email already exists."
+            )
+        return normalized
+
+
+class NewAccountSerializer(UniqueEmailMixin, serializers.ModelSerializer):
+    """Shared password handling for every endpoint that creates an account."""
+
     password = serializers.CharField(
         write_only=True,
         required=True,
@@ -19,6 +36,31 @@ class AttendeeRegistrationSerializer(serializers.ModelSerializer):
         style={"input_type": "password"},
     )
 
+    def validate(self, attrs):
+        password = attrs["password"]
+        if password != attrs.pop("password_confirm"):
+            raise serializers.ValidationError(
+                {"password_confirm": "Passwords do not match."}
+            )
+
+        profile = {
+            field: attrs.get(field, "")
+            for field in ("username", "email", "first_name", "last_name")
+        }
+        try:
+            validate_password(password, user=User(**profile))
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(
+                {"password": list(exc.messages)}
+            ) from exc
+
+        return attrs
+
+    def create(self, validated_data):
+        return User.objects.create_user(**validated_data)
+
+
+class AttendeeRegistrationSerializer(NewAccountSerializer):
     class Meta:
         model = User
         fields = [
@@ -33,48 +75,8 @@ class AttendeeRegistrationSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "role"]
 
-    def validate_email(self, value: str) -> str:
-        normalized = value.strip().lower()
-        if User.objects.filter(email__iexact=normalized).exists():
-            raise serializers.ValidationError(
-                "A user with this email already exists."
-            )
-        return normalized
-
-    def validate(self, attrs):
-        password = attrs.get("password")
-        password_confirm = attrs.get("password_confirm")
-
-        if password != password_confirm:
-            raise serializers.ValidationError(
-                {"password_confirm": "Passwords do not match."}
-            )
-
-        candidate_user = User(
-            username=attrs.get("username", ""),
-            email=attrs.get("email", ""),
-            first_name=attrs.get("first_name", ""),
-            last_name=attrs.get("last_name", ""),
-        )
-        try:
-            validate_password(password, user=candidate_user)
-        except DjangoValidationError as exc:
-            raise serializers.ValidationError(
-                {"password": list(exc.messages)}
-            ) from exc
-
-        return attrs
-
     def create(self, validated_data):
-        validated_data.pop("password_confirm")
-        validated_data.pop("role", None)
-        password = validated_data.pop("password")
-
-        return User.objects.create_user(
-            password=password,
-            role=User.Role.ATTENDEE,
-            **validated_data,
-        )
+        return super().create({**validated_data, "role": User.Role.ATTENDEE})
 
 
 class CurrentUserSerializer(serializers.ModelSerializer):
@@ -92,7 +94,7 @@ class CurrentUserSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class ProfileUpdateSerializer(serializers.ModelSerializer):
+class ProfileUpdateSerializer(UniqueEmailMixin, serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
@@ -101,19 +103,8 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
             "last_name",
         ]
 
-    def validate_email(self, value: str) -> str:
-        normalized = value.strip().lower()
-        qs = User.objects.filter(email__iexact=normalized)
-        if self.instance is not None:
-            qs = qs.exclude(pk=self.instance.pk)
-        if qs.exists():
-            raise serializers.ValidationError(
-                "A user with this email already exists."
-            )
-        return normalized
 
-
-class AdminUserSerializer(serializers.ModelSerializer):
+class AdminUserSerializer(UniqueEmailMixin, serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
@@ -128,17 +119,6 @@ class AdminUserSerializer(serializers.ModelSerializer):
             "date_joined",
         ]
         read_only_fields = ["id", "username", "date_joined"]
-
-    def validate_email(self, value: str) -> str:
-        normalized = value.strip().lower()
-        qs = User.objects.filter(email__iexact=normalized)
-        if self.instance is not None:
-            qs = qs.exclude(pk=self.instance.pk)
-        if qs.exists():
-            raise serializers.ValidationError(
-                "A user with this email already exists."
-            )
-        return normalized
 
     def validate(self, attrs):
         request = self.context.get("request")
@@ -158,18 +138,7 @@ class AdminUserSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class AdminUserCreateSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(
-        write_only=True,
-        required=True,
-        style={"input_type": "password"},
-    )
-    password_confirm = serializers.CharField(
-        write_only=True,
-        required=True,
-        style={"input_type": "password"},
-    )
-
+class AdminUserCreateSerializer(NewAccountSerializer):
     class Meta:
         model = User
         fields = [
@@ -187,50 +156,15 @@ class AdminUserCreateSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "is_active", "date_joined"]
 
-    def validate_email(self, value: str) -> str:
-        normalized = value.strip().lower()
-        if User.objects.filter(email__iexact=normalized).exists():
-            raise serializers.ValidationError(
-                "A user with this email already exists."
-            )
-        return normalized
-
     def validate(self, attrs):
-        request = self.context["request"]
-        actor = request.user
-        is_admin = bool(actor.is_staff or actor.is_superuser)
+        actor = self.context["request"].user
         requested_role = attrs.get("role", User.Role.ATTENDEE)
-        requested_staff = attrs.get("is_staff", False)
 
-        if not is_admin:
-            if requested_role != User.Role.DOOR_STAFF or requested_staff:
-                raise PermissionDenied(
-                    "Organizers can only create non-admin Door Staff accounts."
-                )
-
-        password = attrs.get("password")
-        password_confirm = attrs.get("password_confirm")
-        if password != password_confirm:
-            raise serializers.ValidationError(
-                {"password_confirm": "Passwords do not match."}
+        if not actor.is_system_admin and (
+            requested_role != User.Role.DOOR_STAFF or attrs.get("is_staff")
+        ):
+            raise PermissionDenied(
+                "Organizers can only create non-admin Door Staff accounts."
             )
 
-        candidate_user = User(
-            username=attrs.get("username", ""),
-            email=attrs.get("email", ""),
-            first_name=attrs.get("first_name", ""),
-            last_name=attrs.get("last_name", ""),
-        )
-        try:
-            validate_password(password, user=candidate_user)
-        except DjangoValidationError as exc:
-            raise serializers.ValidationError(
-                {"password": list(exc.messages)}
-            ) from exc
-
-        return attrs
-
-    def create(self, validated_data):
-        validated_data.pop("password_confirm")
-        password = validated_data.pop("password")
-        return User.objects.create_user(password=password, **validated_data)
+        return super().validate(attrs)

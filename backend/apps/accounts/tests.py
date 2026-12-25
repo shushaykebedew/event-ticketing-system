@@ -366,7 +366,7 @@ class UserManagementAPITests(APITestCase):
         list_resp = self.client.get(self.list_url)
         self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
         self.assertEqual(
-            {u["username"] for u in list_resp.data},
+            {u["username"] for u in list_resp.data["results"]},
             {self.door_staff.username},
         )
 

@@ -1,7 +1,37 @@
 
 from django.conf import settings
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import Count, F, Q
+from django.utils import timezone
+
+
+class EventQuerySet(models.QuerySet):
+    def with_ticket_counts(self):
+        return self.annotate(
+            tickets_sold=Count("tickets", distinct=True),
+            checked_in_count=Count("tickets__checkin", distinct=True),
+        )
+
+    def owned_by(self, user):
+        """The events a user manages; system administrators manage them all."""
+        if user.is_system_admin:
+            return self
+        return self.filter(organizer=user)
+
+    def upcoming(self):
+        """Published events that have not finished yet."""
+        return self.filter(
+            status=Event.Status.PUBLISHED,
+            ends_at__gt=timezone.now(),
+        )
+
+    def visible_to(self, user):
+        """Published events, plus private ones the user owns or administers."""
+        if not user.is_authenticated:
+            return self.filter(status=Event.Status.PUBLISHED)
+        if user.is_system_admin:
+            return self
+        return self.filter(Q(status=Event.Status.PUBLISHED) | Q(organizer=user))
 
 
 class Event(models.Model):
@@ -14,6 +44,12 @@ class Event(models.Model):
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         related_name="organized_events",
+    )
+
+    door_staff = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="assigned_events",
     )
 
     title = models.CharField(max_length=160)
@@ -49,6 +85,8 @@ class Event(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    objects = EventQuerySet.as_manager()
+
     class Meta:
         ordering = ["-created_at"]
         constraints = [
@@ -65,6 +103,10 @@ class Event(models.Model):
                 name="event_end_after_start",
             ),
         ]
+
+    @property
+    def has_ended(self) -> bool:
+        return self.ends_at <= timezone.now()
 
     def __str__(self):
         return self.title

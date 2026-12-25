@@ -378,6 +378,30 @@ class PurchaseServiceTests(TestCase):
                 quantity=1,
             )
 
+    def test_ended_event_cannot_be_purchased_or_paid(self):
+        purchase = create_purchase(
+            attendee=self.attendee,
+            event_id=self.published_event.pk,
+            quantity=1,
+        )
+        now = timezone.now()
+        self.published_event.starts_at = now - timedelta(hours=5)
+        self.published_event.ends_at = now - timedelta(hours=1)
+        self.published_event.save(update_fields=["starts_at", "ends_at"])
+
+        with self.assertRaises(ValidationError):
+            create_purchase(
+                attendee=self.attendee,
+                event_id=self.published_event.pk,
+                quantity=1,
+            )
+        with self.assertRaises(ValidationError):
+            process_simulated_payment(
+                attendee=self.attendee,
+                purchase_id=purchase.pk,
+            )
+        self.assertFalse(Ticket.objects.filter(purchase=purchase).exists())
+
     def test_create_purchase_rejects_zero_negative_and_invalid_quantities(self):
         for bad_quantity in (0, -1, -5, True, "2"):
             with self.assertRaises(ValidationError):
@@ -1138,15 +1162,15 @@ class TicketAPITests(APITestCase):
         response = self.client.get(self.my_tickets_url)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
 
-        returned_codes = {item["code"] for item in response.data}
+        returned_codes = {item["code"] for item in response.data["results"]}
         expected_codes = {
             str(t.code) for t in Ticket.objects.filter(attendee=self.attendee)
         }
         self.assertEqual(returned_codes, expected_codes)
 
-        by_code = {item["code"]: item for item in response.data}
+        by_code = {item["code"]: item for item in response.data["results"]}
         first_item = by_code[str(checked_in_ticket.code)]
         self.assertEqual(uuid.UUID(first_item["code"]), checked_in_ticket.code)
         self.assertEqual(first_item["event_title"], self.published_event.title)
@@ -1164,7 +1188,7 @@ class TicketAPITests(APITestCase):
 
         other_own = [
             item
-            for item in response.data
+            for item in response.data["results"]
             if item["code"] != str(checked_in_ticket.code)
         ][0]
         self.assertFalse(other_own["is_checked_in"])
@@ -1208,7 +1232,7 @@ class TicketAPITests(APITestCase):
         self._authenticate(admin)
         list_resp = self.client.get(reverse("tickets:admin-purchase-list"))
         self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(list_resp.data), 2)
+        self.assertEqual(len(list_resp.data["results"]), 2)
 
         # Admin cannot delete succeeded purchase, can delete pending purchase
         self.assertEqual(

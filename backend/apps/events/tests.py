@@ -188,7 +188,7 @@ class EventAPITests(APITestCase):
         response = self.client.get(reverse("events:event-list-create"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        slugs = {item["slug"] for item in response.data}
+        slugs = {item["slug"] for item in response.data["results"]}
         self.assertEqual(
             slugs,
             {self.published_event.slug, self.other_published_event.slug},
@@ -259,7 +259,7 @@ class EventAPITests(APITestCase):
         response = self.client.get(reverse("events:event-mine"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        slugs = {item["slug"] for item in response.data}
+        slugs = {item["slug"] for item in response.data["results"]}
         self.assertEqual(
             slugs,
             {
@@ -338,6 +338,36 @@ class EventAPITests(APITestCase):
             reverse("events:event-publish", kwargs={"slug": self.draft_event.slug})
         )
         self.assertEqual(publish_resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_ended_events_are_not_listed_but_stay_reachable(self):
+        ended = self._create_event(
+            title="Ended Event",
+            slug="ended-event",
+            status=Event.Status.PUBLISHED,
+            starts_at=self.now - timedelta(days=2),
+            ends_at=self.now - timedelta(days=1),
+        )
+
+        list_resp = self.client.get(reverse("events:event-list-create"))
+        self.assertNotIn(ended.slug, [event["slug"] for event in list_resp.data["results"]])
+
+        detail_resp = self.client.get(
+            reverse("events:event-detail", kwargs={"slug": ended.slug})
+        )
+        self.assertEqual(detail_resp.status_code, status.HTTP_200_OK)
+
+    def test_ended_draft_cannot_be_published(self):
+        self._authenticate(self.organizer)
+        ended_draft = self._create_event(
+            slug="ended-draft",
+            starts_at=self.now - timedelta(days=2),
+            ends_at=self.now - timedelta(days=1),
+        )
+        response = self.client.post(
+            reverse("events:event-publish", kwargs={"slug": ended_draft.slug})
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("ends_at", response.data)
 
     # --- Validation, updates, and publishing ---
 
@@ -651,6 +681,20 @@ class EventCapacityUpdateTests(APITestCase):
         self.published_event.refresh_from_db()
         self.assertEqual(self.published_event.ticket_quantity, 10)
 
+    def test_public_api_reports_remaining_tickets(self):
+        self._issue_tickets(self.published_event, 3)
+
+        list_resp = self.client.get(reverse("events:event-list-create"))
+        detail_resp = self.client.get(
+            reverse(
+                "events:event-detail",
+                kwargs={"slug": self.published_event.slug},
+            )
+        )
+
+        self.assertEqual(list_resp.data["results"][0]["tickets_available"], 7)
+        self.assertEqual(detail_resp.data["tickets_available"], 7)
+
     def test_allows_capacity_equal_to_issued_tickets(self):
         self._issue_tickets(self.published_event, 5)
 
@@ -740,7 +784,9 @@ class SeedSampleDataCommandTests(TestCase):
 
         self.assertEqual(first_event_count, 7)
         self.assertEqual(published_count, 6)
-        self.assertTrue(User.objects.filter(username="demo_organizer").exists())
+        self.assertFalse(
+            Event.objects.exclude(organizer__username="demo_organizer").exists()
+        )
         self.assertTrue(User.objects.filter(username="demo_attendee").exists())
         self.assertTrue(User.objects.filter(username="demo_door_staff").exists())
 
@@ -816,9 +862,9 @@ class OrganizerMetricsAPITests(APITestCase):
         response = self.client.get(reverse("events:event-mine"))
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["tickets_sold"], 3)
-        self.assertEqual(response.data[0]["checked_in_count"], 1)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["tickets_sold"], 3)
+        self.assertEqual(response.data["results"][0]["checked_in_count"], 1)
 
     def test_organizer_can_list_own_event_tickets_and_attendees(self):
         organizer = User.objects.create_user(
@@ -908,16 +954,16 @@ class OrganizerMetricsAPITests(APITestCase):
 
         mine_resp = self.client.get(reverse("events:organizer-ticket-list"))
         self.assertEqual(mine_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(mine_resp.data), 1)
-        self.assertEqual(mine_resp.data[0]["code"], str(own_ticket.code))
+        self.assertEqual(len(mine_resp.data["results"]), 1)
+        self.assertEqual(mine_resp.data["results"][0]["code"], str(own_ticket.code))
         self.assertEqual(
-            mine_resp.data[0]["attendee_username"],
+            mine_resp.data["results"][0]["attendee_username"],
             attendee.username,
         )
-        self.assertEqual(mine_resp.data[0]["attendee_email"], attendee.email)
-        self.assertTrue(mine_resp.data[0]["is_checked_in"])
+        self.assertEqual(mine_resp.data["results"][0]["attendee_email"], attendee.email)
+        self.assertTrue(mine_resp.data["results"][0]["is_checked_in"])
         self.assertEqual(
-            mine_resp.data[0]["checked_in_by_username"],
+            mine_resp.data["results"][0]["checked_in_by_username"],
             staff.username,
         )
 
@@ -928,7 +974,7 @@ class OrganizerMetricsAPITests(APITestCase):
             )
         )
         self.assertEqual(per_event_resp.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(per_event_resp.data), 1)
+        self.assertEqual(len(per_event_resp.data["results"]), 1)
 
         other_event_resp = self.client.get(
             reverse(
@@ -1093,10 +1139,9 @@ class EventDeleteAndAdminAPITests(APITestCase):
         )
         self.assertFalse(Event.objects.filter(pk=empty_event.pk).exists())
 
-        # Event with purchases cannot be deleted
-        self.assertEqual(
-            self.client.delete(
-                reverse("events:event-detail", kwargs={"slug": sold_event.slug})
-            ).status_code,
-            status.HTTP_400_BAD_REQUEST,
+        # Event with purchases cannot be deleted, and the reason is readable
+        blocked_resp = self.client.delete(
+            reverse("events:event-detail", kwargs={"slug": sold_event.slug})
         )
+        self.assertEqual(blocked_resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIsInstance(blocked_resp.data["detail"], str)

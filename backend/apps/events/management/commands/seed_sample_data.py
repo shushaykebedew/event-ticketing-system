@@ -44,7 +44,7 @@ DEMO_USERS = (
 )
 
 
-def _sample_events(now):
+def _sample_events(today):
     return (
         {
             "title": "Addis Acoustic & Jazz Evening",
@@ -55,13 +55,13 @@ def _sample_events(now):
             ),
             "venue_name": "Millennium Hall",
             "venue_address": "Bole Road, Addis Ababa, Ethiopia",
-            "starts_at": now + timedelta(days=7, hours=19),
-            "ends_at": now + timedelta(days=7, hours=22),
+            "starts_at": today + timedelta(days=7, hours=19),
+            "ends_at": today + timedelta(days=7, hours=22),
             "ticket_price": Decimal("650.00"),
             "currency": "ETB",
             "ticket_quantity": 250,
             "status": Event.Status.PUBLISHED,
-            "published_at": now - timedelta(days=2),
+            "published_at": today - timedelta(days=2),
         },
         {
             "title": "East Africa Product & Systems Summit",
@@ -72,13 +72,13 @@ def _sample_events(now):
             ),
             "venue_name": "Skylight Convention Center",
             "venue_address": "Bole International Airport Area, Addis Ababa",
-            "starts_at": now + timedelta(days=14, hours=9),
-            "ends_at": now + timedelta(days=14, hours=17),
+            "starts_at": today + timedelta(days=14, hours=9),
+            "ends_at": today + timedelta(days=14, hours=17),
             "ticket_price": Decimal("1200.00"),
             "currency": "ETB",
             "ticket_quantity": 400,
             "status": Event.Status.PUBLISHED,
-            "published_at": now - timedelta(days=3),
+            "published_at": today - timedelta(days=3),
         },
         {
             "title": "Modern Architecture & Urbanism Forum",
@@ -89,13 +89,13 @@ def _sample_events(now):
             ),
             "venue_name": "Addis Ababa Museum Hall",
             "venue_address": "Meskel Square, Addis Ababa, Ethiopia",
-            "starts_at": now + timedelta(days=21, hours=10),
-            "ends_at": now + timedelta(days=21, hours=16),
+            "starts_at": today + timedelta(days=21, hours=10),
+            "ends_at": today + timedelta(days=21, hours=16),
             "ticket_price": Decimal("450.00"),
             "currency": "ETB",
             "ticket_quantity": 180,
             "status": Event.Status.PUBLISHED,
-            "published_at": now - timedelta(days=1),
+            "published_at": today - timedelta(days=1),
         },
         {
             "title": "Independent Cinema & Director Q&A",
@@ -106,13 +106,13 @@ def _sample_events(now):
             ),
             "venue_name": "Vamdas Cinema",
             "venue_address": "Kazanchis, Addis Ababa, Ethiopia",
-            "starts_at": now + timedelta(days=25, hours=18),
-            "ends_at": now + timedelta(days=25, hours=21),
+            "starts_at": today + timedelta(days=25, hours=18),
+            "ends_at": today + timedelta(days=25, hours=21),
             "ticket_price": Decimal("300.00"),
             "currency": "ETB",
             "ticket_quantity": 120,
             "status": Event.Status.PUBLISHED,
-            "published_at": now - timedelta(hours=18),
+            "published_at": today - timedelta(hours=18),
         },
         {
             "title": "Specialty Coffee Roasting & Tasting Workshop",
@@ -123,13 +123,13 @@ def _sample_events(now):
             ),
             "venue_name": "Tomoca Roastery Studio",
             "venue_address": "Piazza, Addis Ababa, Ethiopia",
-            "starts_at": now + timedelta(days=30, hours=14),
-            "ends_at": now + timedelta(days=30, hours=17),
+            "starts_at": today + timedelta(days=30, hours=14),
+            "ends_at": today + timedelta(days=30, hours=17),
             "ticket_price": Decimal("550.00"),
             "currency": "ETB",
             "ticket_quantity": 40,
             "status": Event.Status.PUBLISHED,
-            "published_at": now - timedelta(hours=12),
+            "published_at": today - timedelta(hours=12),
         },
         {
             "title": "Open Source Community Meetup",
@@ -140,13 +140,13 @@ def _sample_events(now):
             ),
             "venue_name": "iceaddis Innovation Hub",
             "venue_address": "Lideta, Addis Ababa, Ethiopia",
-            "starts_at": now + timedelta(days=35, hours=17),
-            "ends_at": now + timedelta(days=35, hours=20),
+            "starts_at": today + timedelta(days=35, hours=17),
+            "ends_at": today + timedelta(days=35, hours=20),
             "ticket_price": Decimal("0.00"),
             "currency": "ETB",
             "ticket_quantity": 100,
             "status": Event.Status.PUBLISHED,
-            "published_at": now - timedelta(hours=6),
+            "published_at": today - timedelta(hours=6),
         },
         {
             "title": "Upcoming Winter Gala (Draft)",
@@ -156,8 +156,8 @@ def _sample_events(now):
             ),
             "venue_name": "Sheraton Ballroom",
             "venue_address": "Taitu Street, Addis Ababa, Ethiopia",
-            "starts_at": now + timedelta(days=45, hours=19),
-            "ends_at": now + timedelta(days=45, hours=23),
+            "starts_at": today + timedelta(days=45, hours=19),
+            "ends_at": today + timedelta(days=45, hours=23),
             "ticket_price": Decimal("1500.00"),
             "currency": "ETB",
             "ticket_quantity": 150,
@@ -173,7 +173,7 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         created_users = 0
-        users_by_role = {}
+        users = {}
 
         for spec in DEMO_USERS:
             user, created = User.objects.get_or_create(
@@ -191,14 +191,17 @@ class Command(BaseCommand):
                 user.set_password("DemoPass123!")
                 user.save(update_fields=["password"])
                 created_users += 1
-            users_by_role[spec["role"]] = user
+            users[spec["username"]] = user
 
-        organizer = users_by_role[User.Role.ORGANIZER]
-        now = timezone.now().replace(minute=0, second=0, microsecond=0)
+        organizer = users["demo_organizer"]
+        # Offsets below are clock times, so count them from local midnight.
+        today = timezone.localtime().replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
         created_events = 0
 
-        for event_data in _sample_events(now):
-            _, created = Event.objects.get_or_create(
+        for event_data in _sample_events(today):
+            event, created = Event.objects.get_or_create(
                 slug=event_data["slug"],
                 defaults={
                     "organizer": organizer,
@@ -207,6 +210,7 @@ class Command(BaseCommand):
             )
             if created:
                 created_events += 1
+            event.door_staff.add(users["demo_door_staff"])
 
         self.stdout.write(
             self.style.SUCCESS(

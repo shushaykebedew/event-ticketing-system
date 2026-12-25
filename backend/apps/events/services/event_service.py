@@ -60,35 +60,24 @@ def update_event(*, event: Event, validated_data: dict) -> Event:
 
 
 def _validate_event_publishable(event: Event) -> None:
-    """Verify an event meets all requirements to be published."""
+    """Check what database constraints cannot: blank text and past dates."""
     if event.status != Event.Status.DRAFT:
         raise ValidationError("Only draft events can be published.")
 
-    required_text_fields = {
-        "title": "Title is required to publish an event.",
-        "slug": "Slug is required to publish an event.",
-        "description": "Description is required to publish an event.",
-        "venue_name": "Venue name is required to publish an event.",
-        "venue_address": "Venue address is required to publish an event.",
-        "currency": "Currency is required to publish an event.",
+    errors = {
+        field: "This field is required to publish an event."
+        for field in (
+            "title",
+            "slug",
+            "description",
+            "venue_name",
+            "venue_address",
+            "currency",
+        )
+        if not getattr(event, field).strip()
     }
-    errors = {}
-    for field, message in required_text_fields.items():
-        value = getattr(event, field, None)
-        if not isinstance(value, str) or not value.strip():
-            errors[field] = message
-
-    if event.starts_at is None:
-        errors["starts_at"] = "Start date is required to publish an event."
-    if event.ends_at is None:
-        errors["ends_at"] = "End date is required to publish an event."
-    if event.starts_at and event.ends_at and event.ends_at <= event.starts_at:
-        errors["ends_at"] = "End date must be later than start date."
-
-    if event.ticket_price is None or event.ticket_price < 0:
-        errors["ticket_price"] = "Ticket price cannot be negative."
-    if event.ticket_quantity is None or event.ticket_quantity <= 0:
-        errors["ticket_quantity"] = "Ticket quantity must be greater than zero."
+    if event.has_ended:
+        errors["ends_at"] = "An event that has already ended cannot be published."
 
     if errors:
         raise ValidationError(errors)
@@ -135,11 +124,7 @@ def delete_event(*, event: Event) -> None:
         or Purchase.objects.filter(event_id=locked_event.pk).exists()
     ):
         raise ValidationError(
-            {
-                "detail": (
-                    "Cannot delete an event that has purchases or issued tickets. "
-                    "Cancel the event instead."
-                )
-            }
+            "Cannot delete an event that has purchases or issued tickets. "
+            "Cancel the event instead."
         )
     locked_event.delete()

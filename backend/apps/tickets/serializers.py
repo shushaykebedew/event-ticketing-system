@@ -1,4 +1,3 @@
-from django.core.exceptions import ObjectDoesNotExist
 from rest_framework import serializers
 
 from apps.events.models import Event
@@ -92,8 +91,11 @@ class TicketSerializer(serializers.ModelSerializer):
         source="event.ends_at",
         read_only=True,
     )
-    is_checked_in = serializers.SerializerMethodField()
-    checked_in_at = serializers.SerializerMethodField()
+    is_checked_in = serializers.BooleanField(read_only=True)
+    checked_in_at = serializers.DateTimeField(
+        source="checkin.checked_in_at",
+        read_only=True,
+    )
 
     class Meta:
         model = Ticket
@@ -110,18 +112,6 @@ class TicketSerializer(serializers.ModelSerializer):
             "is_checked_in",
             "checked_in_at",
         ]
-
-    def get_is_checked_in(self, obj) -> bool:
-        try:
-            return obj.checkin is not None
-        except ObjectDoesNotExist:
-            return False
-
-    def get_checked_in_at(self, obj):
-        try:
-            return obj.checkin.checked_in_at
-        except ObjectDoesNotExist:
-            return None
 
 
 class AdminPurchaseSerializer(serializers.ModelSerializer):
