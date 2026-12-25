@@ -1,0 +1,8 @@
+# The backend image is built from the repository root; allow only what it needs.
+*
+!requirements.txt
+!backend
+**/__pycache__
+**/*.py[cod]
+**/.env
+backend/staticfiles
