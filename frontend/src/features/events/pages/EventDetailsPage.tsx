@@ -44,7 +44,7 @@ export function EventDetailsPage() {
     }
     if (nextValue > maxCapacity) {
       setQuantity(maxCapacity);
-      setQuantityError(\`Quantity cannot exceed event capacity (\${maxCapacity}).\`);
+      setQuantityError(`Quantity cannot exceed event capacity (${maxCapacity}).`);
       return;
     }
     setQuantityError(null);
@@ -63,7 +63,7 @@ export function EventDetailsPage() {
       return;
     }
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > event.ticket_quantity) {
-      setQuantityError(\`Enter a whole number between 1 and \${event.ticket_quantity}.\`);
+      setQuantityError(`Enter a whole number between 1 and ${event.ticket_quantity}.`);
       return;
     }
     try {
@@ -103,13 +103,13 @@ export function EventDetailsPage() {
       ) : event ? (
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
           <div className="flex flex-col gap-7 lg:col-span-7">
-            <div className={\`\${artVariant} min-h-[280px] rounded-[24px] p-7 sm:min-h-[340px] sm:p-10\`}>
+            <div className={`${artVariant} min-h-[280px] rounded-[24px] p-7 sm:min-h-[340px] sm:p-10`}>
               <span className="rounded-full border border-white/30 bg-white/15 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.15em] text-white backdrop-blur">Event experience</span>
               <div className="mt-auto max-w-xl"><p className="mb-2 text-xs font-bold uppercase tracking-[.15em] text-white/70">Presented by {event.organizer_username}</p><h1 className="event-art-label text-3xl leading-tight sm:text-5xl">{event.title}</h1></div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <span className={\`rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.08em] \${isPublished ? 'bg-[#e8f7f1] text-[#167b5c]' : 'bg-[#fff5e4] text-[#a66a16]'}\`}>{event.status}</span>
+              <span className={`rounded-full px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.08em] ${isPublished ? 'bg-[#e8f7f1] text-[#167b5c]' : 'bg-[#fff5e4] text-[#a66a16]'}`}>{event.status}</span>
               <span className="text-xs font-semibold text-ink-muted">Organized by {event.organizer_username}</span>
             </div>
             <div className="grid grid-cols-1 gap-3 rounded-[20px] border border-outline-variant bg-white p-5 shadow-sm sm:grid-cols-2">

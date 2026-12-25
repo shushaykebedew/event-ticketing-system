@@ -31,7 +31,7 @@ export function EventDiscoveryPage() {
   function handleSearchSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const trimmed = searchQuery.trim();
-    navigate(trimmed ? \`/events?q=\${encodeURIComponent(trimmed)}\` : '/events');
+    navigate(trimmed ? `/events?q=${encodeURIComponent(trimmed)}` : '/events');
   }
 
   return (
@@ -121,7 +121,7 @@ export function EventDiscoveryPage() {
               <div><p className="text-[10px] font-extrabold uppercase tracking-[.16em] text-brand">Handpicked for you</p><h2 className="mt-2 font-display text-2xl font-extrabold tracking-[-.045em] text-ink sm:text-3xl">Featured experience</h2></div>
               <Link to="/events" className="hidden items-center gap-2 text-xs font-bold text-brand transition-colors hover:text-brand-hover sm:inline-flex">All events <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
             </div>
-            <Link to={\`/events/\${featuredEvent.slug}\`} className="group grid overflow-hidden rounded-[24px] bg-[#1d1938] text-white shadow-[0_18px_50px_rgba(34,26,77,.14)] transition-transform hover:-translate-y-0.5 lg:grid-cols-[1.1fr_.9fr]">
+            <Link to={`/events/${featuredEvent.slug}`} className="group grid overflow-hidden rounded-[24px] bg-[#1d1938] text-white shadow-[0_18px_50px_rgba(34,26,77,.14)] transition-transform hover:-translate-y-0.5 lg:grid-cols-[1.1fr_.9fr]">
               <div className="relative flex min-h-[260px] flex-col justify-between overflow-hidden p-7 sm:p-10">
                 <div className="absolute -right-16 -top-24 h-80 w-80 rounded-full border border-white/10 shadow-[0_0_0_35px_rgba(255,255,255,.025),0_0_0_70px_rgba(255,255,255,.02)]" />
                 <div className="relative"><span className="inline-flex rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-[.14em] text-[#c8baff]">Featured event</span><p className="mt-6 text-xs font-semibold text-white/55">Presented by {featuredEvent.organizer_username}</p><h3 className="mt-3 max-w-xl font-display text-3xl font-extrabold leading-tight tracking-[-.055em] sm:text-4xl">{featuredEvent.title}</h3><p className="mt-4 line-clamp-3 max-w-xl text-sm leading-7 text-white/65">{featuredEvent.description}</p></div>
