@@ -17,10 +17,10 @@ export function EventsNavbar() {
   const navigate = useNavigate();
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    \`text-[13px] font-semibold transition-colors \${isActive ? 'text-brand' : 'text-ink-muted hover:text-ink'}\`;
+    `text-[13px] font-semibold transition-colors ${isActive ? 'text-brand' : 'text-ink-muted hover:text-ink'}`;
 
   const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
-    \`block rounded-xl px-4 py-3 text-sm font-semibold transition-colors \${isActive ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-surface-low'}\`;
+    `block rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-brand-soft text-brand' : 'text-ink-muted hover:bg-surface-low'}`;
 
   function handleLogout() {
     logout();

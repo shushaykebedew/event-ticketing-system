@@ -18,7 +18,7 @@ export function EventCard({ event }: EventCardProps) {
 
   return (
     <Link
-      to={\`/events/\${event.slug}\`}
+      to={`/events/${event.slug}`}
       className="group flex min-w-0 flex-col overflow-hidden rounded-[20px] border border-outline-variant/80 bg-white shadow-[0_5px_24px_rgba(25,23,42,0.045)] transition-all duration-300 hover:-translate-y-1 hover:border-brand/30 hover:shadow-[0_18px_42px_rgba(45,35,100,0.12)]"
     >
       <div className={artClass}>

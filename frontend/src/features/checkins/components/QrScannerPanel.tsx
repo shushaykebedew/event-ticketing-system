@@ -10,7 +10,7 @@ interface QrScannerPanelProps { isVerifying: boolean; onDetectedTicketCode: (tic
 
 export function QrScannerPanel({ isVerifying, onDetectedTicketCode, resetSignal }: QrScannerPanelProps) {
   const rawId = useId();
-  const scannerElementId = \`qr-reader-\${rawId.replace(/:/g, '')}\`;
+  const scannerElementId = `qr-reader-${rawId.replace(/:/g, '')}`;
   const [isScanning, setIsScanning] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -75,7 +75,7 @@ export function QrScannerPanel({ isVerifying, onDetectedTicketCode, resetSignal 
       </div>
 
       {cameraError ? <div className="mt-4"><Toast variant="warning" message={cameraError} /></div> : null}
-      <div className={\`mt-5 overflow-hidden rounded-[20px] border border-dashed border-white/20 bg-[#100e20] \${isScanning ? 'min-h-[280px] p-3' : 'px-4 py-12'}\`}>
+      <div className={`mt-5 overflow-hidden rounded-[20px] border border-dashed border-white/20 bg-[#100e20] ${isScanning ? 'min-h-[280px] p-3' : 'px-4 py-12'}`}>
         <div id={scannerElementId} className={isScanning ? 'mx-auto w-full max-w-sm overflow-hidden rounded-xl' : 'hidden'} />
         {!isScanning ? <div className="flex flex-col items-center justify-center gap-3 text-center text-white/55"><span className="grid h-14 w-14 place-items-center rounded-2xl bg-white/5 text-[#b8a7ff]"><QrCode className="h-7 w-7" aria-hidden="true" /></span><p className="max-w-xs text-xs leading-6">Your camera preview will appear here. You can also enter a ticket UUID manually.</p></div> : null}
       </div>
