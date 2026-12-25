@@ -122,3 +122,40 @@ class TicketSerializer(serializers.ModelSerializer):
             return obj.checkin.checked_in_at
         except ObjectDoesNotExist:
             return None
+
+
+class AdminPurchaseSerializer(serializers.ModelSerializer):
+    attendee_id = serializers.IntegerField(source="attendee.id", read_only=True)
+    attendee_username = serializers.CharField(
+        source="attendee.username",
+        read_only=True,
+    )
+    attendee_email = serializers.EmailField(
+        source="attendee.email",
+        read_only=True,
+    )
+    event_id = serializers.IntegerField(source="event.id", read_only=True)
+    event_title = serializers.CharField(source="event.title", read_only=True)
+    event_slug = serializers.CharField(source="event.slug", read_only=True)
+    event_currency = serializers.CharField(source="event.currency", read_only=True)
+    tickets_count = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = Purchase
+        fields = [
+            "id",
+            "attendee_id",
+            "attendee_username",
+            "attendee_email",
+            "event_id",
+            "event_title",
+            "event_slug",
+            "event_currency",
+            "quantity",
+            "unit_price",
+            "total_amount",
+            "status",
+            "tickets_count",
+            "created_at",
+            "updated_at",
+        ]

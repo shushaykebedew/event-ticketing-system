@@ -25,11 +25,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           ref={ref}
           id={textareaId}
           aria-invalid={Boolean(error)}
-          className={`w-full px-3.5 py-2.5 rounded-lg border bg-surface-card text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-1 disabled:bg-surface-low disabled:cursor-not-allowed ${
-            error
-              ? 'border-[#B91C1C] focus:border-[#B91C1C] focus:ring-[#B91C1C]'
-              : 'border-outline-variant focus:border-brand focus:ring-brand'
-          } ${className}`}
+          className={`w-full px-3.5 py-2.5 rounded-lg border bg-surface-card text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-1 disabled:bg-surface-low disabled:cursor-not-allowed ${error
+            ? 'border-[#B91C1C] focus:border-[#B91C1C] focus:ring-[#B91C1C]'
+            : 'border-outline-variant focus:border-brand focus:ring-brand'
+            } ${className}`}
           {...props}
         />
         {error ? (

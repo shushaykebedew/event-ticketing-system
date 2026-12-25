@@ -2,7 +2,7 @@ from rest_framework.permissions import BasePermission
 
 
 class IsOrganizer(BasePermission):
-    """Allow access only to authenticated users with the Organizer role."""
+    """Allow access to authenticated Organizers and System Admins."""
 
     message = "Only organizers can perform this action."
 
@@ -11,12 +11,16 @@ class IsOrganizer(BasePermission):
         return bool(
             user
             and user.is_authenticated
-            and getattr(user, "role", None) == "organizer"
+            and (
+                getattr(user, "role", None) == "organizer"
+                or user.is_staff
+                or user.is_superuser
+            )
         )
 
 
 class IsEventOwner(BasePermission):
-    """Allow access only to the organizer who owns the event."""
+    """Allow access to the owning organizer or a System Admin."""
 
     message = "You do not have permission to modify this event."
 
@@ -25,5 +29,9 @@ class IsEventOwner(BasePermission):
         return bool(
             user
             and user.is_authenticated
-            and obj.organizer_id == user.id
+            and (
+                obj.organizer_id == user.id
+                or user.is_staff
+                or user.is_superuser
+            )
         )

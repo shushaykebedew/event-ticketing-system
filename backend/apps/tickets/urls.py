@@ -1,6 +1,9 @@
 from django.urls import path
 
 from apps.tickets.views import (
+    AdminPurchaseDetailView,
+    AdminPurchaseListView,
+    AdminTicketDetailView,
     MyTicketListView,
     PurchaseCreateView,
     PurchasePayView,
@@ -16,4 +19,19 @@ urlpatterns = [
         name="purchase-pay",
     ),
     path("tickets/mine/", MyTicketListView.as_view(), name="ticket-mine"),
+    path(
+        "tickets/admin/purchases/",
+        AdminPurchaseListView.as_view(),
+        name="admin-purchase-list",
+    ),
+    path(
+        "tickets/admin/purchases/<int:pk>/",
+        AdminPurchaseDetailView.as_view(),
+        name="admin-purchase-detail",
+    ),
+    path(
+        "tickets/admin/tickets/<int:pk>/",
+        AdminTicketDetailView.as_view(),
+        name="admin-ticket-detail",
+    ),
 ]

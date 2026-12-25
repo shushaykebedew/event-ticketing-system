@@ -32,6 +32,15 @@ DEMO_USERS = (
         "last_name": "Girma",
         "role": User.Role.DOOR_STAFF,
     },
+    {
+        "username": "demo_admin",
+        "email": "admin.demo@eventra.local",
+        "first_name": "System",
+        "last_name": "Admin",
+        "role": User.Role.ORGANIZER,
+        "is_staff": True,
+        "is_superuser": True,
+    },
 )
 
 
@@ -174,6 +183,8 @@ class Command(BaseCommand):
                     "first_name": spec["first_name"],
                     "last_name": spec["last_name"],
                     "role": spec["role"],
+                    "is_staff": spec.get("is_staff", False),
+                    "is_superuser": spec.get("is_superuser", False),
                 },
             )
             if created:

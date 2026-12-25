@@ -262,6 +262,7 @@ class CurrentUserAPITests(APITestCase):
             "first_name",
             "last_name",
             "role",
+            "is_staff",
         }
         for user, expected_role in (
             (self.attendee, User.Role.ATTENDEE),
@@ -279,4 +280,183 @@ class CurrentUserAPITests(APITestCase):
             self.assertEqual(response.data["first_name"], user.first_name)
             self.assertEqual(response.data["last_name"], user.last_name)
             self.assertEqual(response.data["role"], expected_role)
+            self.assertFalse(response.data["is_staff"])
             self.assertNotIn("password", response.data)
+
+    def test_authenticated_user_can_update_own_profile_only(self):
+        self._authenticate(self.attendee)
+        response = self.client.patch(
+            self.me_url,
+            data={
+                "first_name": "Updated",
+                "last_name": "Attendee",
+                "email": "updated_attendee@example.com",
+                "role": User.Role.ORGANIZER,
+                "is_staff": True,
+            },
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.attendee.refresh_from_db()
+        self.assertEqual(self.attendee.first_name, "Updated")
+        self.assertEqual(self.attendee.email, "updated_attendee@example.com")
+        self.assertEqual(self.attendee.role, User.Role.ATTENDEE)
+        self.assertFalse(self.attendee.is_staff)
+
+
+class UserManagementAPITests(APITestCase):
+    def setUp(self):
+        self.list_url = reverse("accounts:user-list-create")
+        self.admin = User.objects.create_user(
+            username="sys_admin",
+            email="sys_admin@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+            is_staff=True,
+        )
+        self.organizer = User.objects.create_user(
+            username="org_user",
+            email="org_user@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+        )
+        self.attendee = User.objects.create_user(
+            username="att_user",
+            email="att_user@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ATTENDEE,
+        )
+        self.door_staff = User.objects.create_user(
+            username="ds_user",
+            email="ds_user@example.com",
+            password="StrongPassword123!",
+            role=User.Role.DOOR_STAFF,
+        )
+
+    def _authenticate(self, user):
+        token = str(RefreshToken.for_user(user).access_token)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    def test_attendee_and_door_staff_cannot_access_user_management(self):
+        for user in (self.attendee, self.door_staff):
+            self._authenticate(user)
+            self.assertEqual(
+                self.client.get(self.list_url).status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+            self.assertEqual(
+                self.client.post(
+                    self.list_url,
+                    data={
+                        "username": "blocked_create",
+                        "email": "blocked@example.com",
+                        "role": User.Role.DOOR_STAFF,
+                        "password": "StrongPassword123!",
+                        "password_confirm": "StrongPassword123!",
+                    },
+                    format="json",
+                ).status_code,
+                status.HTTP_403_FORBIDDEN,
+            )
+
+    def test_organizer_can_create_and_list_door_staff_only(self):
+        self._authenticate(self.organizer)
+
+        list_resp = self.client.get(self.list_url)
+        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            {u["username"] for u in list_resp.data},
+            {self.door_staff.username},
+        )
+
+        create_ds_resp = self.client.post(
+            self.list_url,
+            data={
+                "username": "new_gate_staff",
+                "email": "new_gate_staff@example.com",
+                "first_name": "Gate",
+                "last_name": "Staff",
+                "role": User.Role.DOOR_STAFF,
+                "password": "StrongPassword123!",
+                "password_confirm": "StrongPassword123!",
+            },
+            format="json",
+        )
+        self.assertEqual(create_ds_resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(create_ds_resp.data["role"], User.Role.DOOR_STAFF)
+
+        blocked_admin_resp = self.client.post(
+            self.list_url,
+            data={
+                "username": "org_try_admin",
+                "email": "org_try_admin@example.com",
+                "role": User.Role.ORGANIZER,
+                "is_staff": True,
+                "password": "StrongPassword123!",
+                "password_confirm": "StrongPassword123!",
+            },
+            format="json",
+        )
+        self.assertEqual(
+            blocked_admin_resp.status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+    def test_system_admin_can_list_create_any_role_and_update_users(self):
+        self._authenticate(self.admin)
+
+        list_resp = self.client.get(self.list_url)
+        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_resp.data), 4)
+
+        create_admin_resp = self.client.post(
+            self.list_url,
+            data={
+                "username": "second_admin",
+                "email": "second_admin@example.com",
+                "role": User.Role.ORGANIZER,
+                "is_staff": True,
+                "password": "StrongPassword123!",
+                "password_confirm": "StrongPassword123!",
+            },
+            format="json",
+        )
+        self.assertEqual(create_admin_resp.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(create_admin_resp.data["is_staff"])
+
+        patch_resp = self.client.patch(
+            reverse(
+                "accounts:user-detail",
+                kwargs={"pk": self.attendee.pk},
+            ),
+            data={
+                "role": User.Role.DOOR_STAFF,
+                "is_active": False,
+            },
+            format="json",
+        )
+        self.assertEqual(patch_resp.status_code, status.HTTP_200_OK)
+        self.attendee.refresh_from_db()
+        self.assertEqual(self.attendee.role, User.Role.DOOR_STAFF)
+        self.assertFalse(self.attendee.is_active)
+
+    def test_system_admin_can_delete_user_and_cannot_self_delete(self):
+        self._authenticate(self.admin)
+
+        self_delete = self.client.delete(
+            reverse("accounts:user-detail", kwargs={"pk": self.admin.pk})
+        )
+        self.assertEqual(self_delete.status_code, status.HTTP_400_BAD_REQUEST)
+
+        delete_resp = self.client.delete(
+            reverse("accounts:user-detail", kwargs={"pk": self.attendee.pk})
+        )
+        self.assertEqual(delete_resp.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(User.objects.filter(pk=self.attendee.pk).exists())
+
+        self._authenticate(self.organizer)
+        org_delete = self.client.delete(
+            reverse("accounts:user-detail", kwargs={"pk": self.door_staff.pk})
+        )
+        self.assertEqual(org_delete.status_code, status.HTTP_403_FORBIDDEN)

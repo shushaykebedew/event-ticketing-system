@@ -471,3 +471,83 @@ class CheckInConcurrencyTests(TransactionTestCase):
         self.assertEqual(len(admitted), 1)
         self.assertEqual(len(refused), 1)
         self.assertEqual(CheckIn.objects.filter(ticket=self.ticket).count(), 1)
+
+
+class CheckInAdminAPITests(APITestCase):
+    def test_system_admin_can_list_and_revoke_checkins(self):
+        organizer = User.objects.create_user(
+            username="ci_admin_org",
+            email="ci_admin_org@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+        )
+        admin = User.objects.create_user(
+            username="ci_admin",
+            email="ci_admin@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+            is_staff=True,
+        )
+        attendee = User.objects.create_user(
+            username="ci_admin_att",
+            email="ci_admin_att@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ATTENDEE,
+        )
+        staff = User.objects.create_user(
+            username="ci_admin_staff",
+            email="ci_admin_staff@example.com",
+            password="StrongPassword123!",
+            role=User.Role.DOOR_STAFF,
+        )
+        now = timezone.now()
+        event = Event.objects.create(
+            organizer=organizer,
+            title="CheckIn Admin Event",
+            slug="checkin-admin-event",
+            description="CheckIn admin test.",
+            venue_name="Venue",
+            venue_address="Address",
+            starts_at=now + timedelta(days=2),
+            ends_at=now + timedelta(days=2, hours=2),
+            ticket_price=Decimal("50.00"),
+            ticket_quantity=10,
+            status=Event.Status.PUBLISHED,
+            published_at=now,
+        )
+        purchase = Purchase.objects.create(
+            attendee=attendee,
+            event=event,
+            quantity=1,
+            unit_price=Decimal("50.00"),
+            status=Purchase.Status.SUCCEEDED,
+        )
+        ticket = Ticket.objects.create(
+            purchase=purchase,
+            event=event,
+            attendee=attendee,
+        )
+        checkin = CheckIn.objects.create(ticket=ticket, checked_in_by=staff)
+
+        # Non-admin organizer forbidden
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(organizer).access_token}"
+        )
+        self.assertEqual(
+            self.client.get(reverse("checkins:checkin-create")).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # Admin can list and revoke check-in
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(admin).access_token}"
+        )
+        list_resp = self.client.get(reverse("checkins:checkin-create"))
+        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_resp.data), 1)
+
+        del_resp = self.client.delete(
+            reverse("checkins:checkin-detail", kwargs={"pk": checkin.pk})
+        )
+        self.assertEqual(del_resp.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(CheckIn.objects.filter(pk=checkin.pk).exists())

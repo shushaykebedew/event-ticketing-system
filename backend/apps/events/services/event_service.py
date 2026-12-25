@@ -3,7 +3,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.events.models import Event
-from apps.tickets.models import Ticket
+from apps.tickets.models import Purchase, Ticket
 
 
 def create_event(*, organizer, validated_data: dict) -> Event:
@@ -108,3 +108,38 @@ def publish_event(*, event: Event) -> Event:
     locked_event.published_at = timezone.now()
     locked_event.save(update_fields=["status", "published_at", "updated_at"])
     return locked_event
+
+
+@transaction.atomic
+def cancel_event(*, event: Event) -> Event:
+    """Cancel an event with row-level locking."""
+    locked_event = (
+        Event.objects.select_for_update()
+        .select_related("organizer")
+        .get(pk=event.pk)
+    )
+    if locked_event.status == Event.Status.CANCELLED:
+        raise ValidationError("Event is already cancelled.")
+
+    locked_event.status = Event.Status.CANCELLED
+    locked_event.save(update_fields=["status", "updated_at"])
+    return locked_event
+
+
+@transaction.atomic
+def delete_event(*, event: Event) -> None:
+    """Delete an event if it has no purchases or issued tickets."""
+    locked_event = Event.objects.select_for_update().get(pk=event.pk)
+    if (
+        Ticket.objects.filter(event_id=locked_event.pk).exists()
+        or Purchase.objects.filter(event_id=locked_event.pk).exists()
+    ):
+        raise ValidationError(
+            {
+                "detail": (
+                    "Cannot delete an event that has purchases or issued tickets. "
+                    "Cancel the event instead."
+                )
+            }
+        )
+    locked_event.delete()

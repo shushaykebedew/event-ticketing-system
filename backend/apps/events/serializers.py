@@ -1,8 +1,9 @@
-from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.exceptions import ObjectDoesNotExist, ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from apps.events.models import Event
 from apps.events.services.event_service import create_event, update_event
+from apps.tickets.models import Ticket
 
 
 def _validate_non_blank(value: str, field_label: str) -> str:
@@ -130,3 +131,78 @@ class OrganizerEventSerializer(EventSerializer):
             "tickets_sold",
             "checked_in_count",
         ]
+
+
+class OrganizerTicketSerializer(serializers.ModelSerializer):
+    event_id = serializers.IntegerField(source="event.id", read_only=True)
+    event_title = serializers.CharField(source="event.title", read_only=True)
+    event_slug = serializers.CharField(source="event.slug", read_only=True)
+    attendee_id = serializers.IntegerField(source="attendee.id", read_only=True)
+    attendee_username = serializers.CharField(
+        source="attendee.username",
+        read_only=True,
+    )
+    attendee_email = serializers.EmailField(
+        source="attendee.email",
+        read_only=True,
+    )
+    attendee_first_name = serializers.CharField(
+        source="attendee.first_name",
+        read_only=True,
+    )
+    attendee_last_name = serializers.CharField(
+        source="attendee.last_name",
+        read_only=True,
+    )
+    purchase_id = serializers.IntegerField(source="purchase.id", read_only=True)
+    unit_price = serializers.DecimalField(
+        source="purchase.unit_price",
+        max_digits=10,
+        decimal_places=2,
+        read_only=True,
+    )
+    currency = serializers.CharField(source="event.currency", read_only=True)
+    is_checked_in = serializers.SerializerMethodField()
+    checked_in_at = serializers.SerializerMethodField()
+    checked_in_by_username = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Ticket
+        fields = [
+            "id",
+            "code",
+            "event_id",
+            "event_title",
+            "event_slug",
+            "attendee_id",
+            "attendee_username",
+            "attendee_email",
+            "attendee_first_name",
+            "attendee_last_name",
+            "purchase_id",
+            "unit_price",
+            "currency",
+            "issued_at",
+            "is_checked_in",
+            "checked_in_at",
+            "checked_in_by_username",
+        ]
+        read_only_fields = fields
+
+    def get_is_checked_in(self, obj) -> bool:
+        try:
+            return obj.checkin is not None
+        except ObjectDoesNotExist:
+            return False
+
+    def get_checked_in_at(self, obj):
+        try:
+            return obj.checkin.checked_in_at
+        except ObjectDoesNotExist:
+            return None
+
+    def get_checked_in_by_username(self, obj):
+        try:
+            return obj.checkin.checked_in_by.username
+        except ObjectDoesNotExist:
+            return None

@@ -1169,3 +1169,74 @@ class TicketAPITests(APITestCase):
         ][0]
         self.assertFalse(other_own["is_checked_in"])
         self.assertIsNone(other_own["checked_in_at"])
+
+    def test_system_admin_can_list_and_delete_pending_purchases_and_unchecked_tickets(
+        self,
+    ):
+        admin = User.objects.create_user(
+            username="ticket_admin",
+            email="ticket_admin@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+            is_staff=True,
+        )
+        pending_purchase = create_purchase(
+            attendee=self.attendee,
+            event_id=self.published_event.pk,
+            quantity=1,
+        )
+        paid_purchase = create_purchase(
+            attendee=self.attendee,
+            event_id=self.published_event.pk,
+            quantity=1,
+        )
+        process_simulated_payment(
+            attendee=self.attendee,
+            purchase_id=paid_purchase.pk,
+            outcome=PaymentAttempt.Status.SUCCEEDED,
+        )
+        ticket = Ticket.objects.get(purchase=paid_purchase)
+
+        # Non-admin organizer is forbidden
+        self._authenticate(self.organizer)
+        self.assertEqual(
+            self.client.get(reverse("tickets:admin-purchase-list")).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # Admin can list all purchases
+        self._authenticate(admin)
+        list_resp = self.client.get(reverse("tickets:admin-purchase-list"))
+        self.assertEqual(list_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(list_resp.data), 2)
+
+        # Admin cannot delete succeeded purchase, can delete pending purchase
+        self.assertEqual(
+            self.client.delete(
+                reverse(
+                    "tickets:admin-purchase-detail",
+                    kwargs={"pk": paid_purchase.pk},
+                )
+            ).status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+        self.assertEqual(
+            self.client.delete(
+                reverse(
+                    "tickets:admin-purchase-detail",
+                    kwargs={"pk": pending_purchase.pk},
+                )
+            ).status_code,
+            status.HTTP_204_NO_CONTENT,
+        )
+
+        # Admin can delete unchecked ticket
+        self.assertEqual(
+            self.client.delete(
+                reverse(
+                    "tickets:admin-ticket-detail",
+                    kwargs={"pk": ticket.pk},
+                )
+            ).status_code,
+            status.HTTP_204_NO_CONTENT,
+        )

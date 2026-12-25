@@ -17,8 +17,14 @@ import {
   loginRequest,
   refreshAccessTokenRequest,
   registerRequest,
+  updateCurrentUserRequest,
 } from '../api/authApi';
-import type { LoginInput, RegisterInput, UserProfile } from '../types';
+import type {
+  LoginInput,
+  ProfileUpdateInput,
+  RegisterInput,
+  UserProfile,
+} from '../types';
 import { AuthContext, type AuthContextValue } from './authContextValue';
 
 export function AuthProvider({ children }: PropsWithChildren) {
@@ -120,6 +126,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
     [],
   );
 
+  const updateProfile = useCallback(
+    async (input: ProfileUpdateInput): Promise<UserProfile> => {
+      const updated = await updateCurrentUserRequest(input);
+      setUser(updated);
+      return updated;
+    },
+    [],
+  );
+
   const logout = useCallback(() => {
     clearSession();
   }, [clearSession]);
@@ -131,9 +146,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       isLoading,
       login,
       register,
+      updateProfile,
       logout,
     }),
-    [user, isLoading, login, register, logout],
+    [user, isLoading, login, register, updateProfile, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

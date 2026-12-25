@@ -1,10 +1,15 @@
-from rest_framework import status
+from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.permissions import IsSystemAdmin
+from apps.checkins.models import CheckIn
 from apps.checkins.permissions import IsDoorStaff
-from apps.checkins.serializers import CheckInRequestSerializer
+from apps.checkins.serializers import (
+    CheckInListSerializer,
+    CheckInRequestSerializer,
+)
 from apps.checkins.services.checkin_service import (
     TicketAlreadyCheckedInError,
     TicketNotFoundError,
@@ -13,8 +18,25 @@ from apps.checkins.services.checkin_service import (
 
 
 class CheckInView(APIView):
-    permission_classes = [IsAuthenticated, IsDoorStaff]
     serializer_class = CheckInRequestSerializer
+
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [IsAuthenticated(), IsSystemAdmin()]
+        return [IsAuthenticated(), IsDoorStaff()]
+
+    def get(self, request):
+        queryset = CheckIn.objects.select_related(
+            "ticket",
+            "ticket__event",
+            "ticket__attendee",
+            "checked_in_by",
+        ).order_by("-checked_in_at")
+        event_slug = request.query_params.get("event")
+        if event_slug:
+            queryset = queryset.filter(ticket__event__slug=event_slug)
+        serializer = CheckInListSerializer(queryset, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
     def post(self, request):
         serializer = CheckInRequestSerializer(data=request.data)
@@ -57,3 +79,15 @@ class CheckInView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
+class CheckInDetailView(generics.RetrieveDestroyAPIView):
+    permission_classes = [IsAuthenticated, IsSystemAdmin]
+    serializer_class = CheckInListSerializer
+    queryset = CheckIn.objects.select_related(
+        "ticket",
+        "ticket__event",
+        "ticket__attendee",
+        "checked_in_by",
+    )
+    http_method_names = ["get", "delete", "head", "options"]

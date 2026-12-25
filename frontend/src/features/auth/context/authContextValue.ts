@@ -1,6 +1,11 @@
 import { createContext } from 'react';
 
-import type { LoginInput, RegisterInput, UserProfile } from '../types';
+import type {
+  LoginInput,
+  ProfileUpdateInput,
+  RegisterInput,
+  UserProfile,
+} from '../types';
 
 export interface AuthContextValue {
   user: UserProfile | null;
@@ -8,6 +13,7 @@ export interface AuthContextValue {
   isLoading: boolean;
   login: (input: LoginInput) => Promise<UserProfile>;
   register: (input: RegisterInput) => Promise<UserProfile>;
+  updateProfile: (input: ProfileUpdateInput) => Promise<UserProfile>;
   logout: () => void;
 }
 

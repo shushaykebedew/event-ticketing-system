@@ -5,15 +5,26 @@ import { getEventDetailQueryKey } from '../../events/hooks/useEventDetail';
 import { PUBLISHED_EVENTS_QUERY_KEY } from '../../events/hooks/usePublishedEvents';
 import type { PublicEvent } from '../../events/types';
 import {
+  cancelEventRequest,
   createEventRequest,
+  deleteAdminCheckInRequest,
+  deleteAdminPurchaseRequest,
+  deleteAdminTicketRequest,
+  deleteEventRequest,
+  fetchAdminCheckIns,
+  fetchAdminPurchases,
   fetchMyEvents,
   fetchOrganizerEventBySlug,
+  fetchOrganizerTickets,
   publishEventRequest,
   updateEventRequest,
 } from '../api/organizerEventsApi';
 import type {
+  AdminCheckIn,
+  AdminPurchase,
   EventWritePayload,
   OrganizerEvent,
+  OrganizerTicket,
   UpdateEventVariables,
 } from '../types';
 
@@ -91,6 +102,108 @@ export function usePublishEvent() {
       void queryClient.invalidateQueries({
         queryKey: getEventDetailQueryKey(published.slug),
       });
+    },
+  });
+}
+
+export function useCancelEvent() {
+  const queryClient = useQueryClient();
+
+  return useMutation<PublicEvent, ApiClientError, string>({
+    mutationFn: cancelEventRequest,
+    onSuccess: (cancelled) => {
+      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
+      void queryClient.invalidateQueries({
+        queryKey: PUBLISHED_EVENTS_QUERY_KEY,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: getEventDetailQueryKey(cancelled.slug),
+      });
+    },
+  });
+}
+
+export function useOrganizerTickets(eventSlug?: string) {
+  return useQuery<OrganizerTicket[], ApiClientError>({
+    queryKey: ['events', 'mine', 'tickets', eventSlug ?? 'all'] as const,
+    queryFn: () => fetchOrganizerTickets(eventSlug),
+  });
+}
+
+export function useDeleteEvent() {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, ApiClientError, string>({
+    mutationFn: deleteEventRequest,
+    onSuccess: (_data, slug) => {
+      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
+      void queryClient.invalidateQueries({
+        queryKey: PUBLISHED_EVENTS_QUERY_KEY,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: getEventDetailQueryKey(slug),
+      });
+    },
+  });
+}
+
+export const ADMIN_PURCHASES_QUERY_KEY = ['admin', 'purchases'] as const;
+export const ADMIN_CHECKINS_QUERY_KEY = ['admin', 'checkins'] as const;
+
+export function useAdminPurchases() {
+  return useQuery<AdminPurchase[], ApiClientError>({
+    queryKey: ADMIN_PURCHASES_QUERY_KEY,
+    queryFn: fetchAdminPurchases,
+  });
+}
+
+export function useDeleteAdminPurchase() {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, ApiClientError, number>({
+    mutationFn: deleteAdminPurchaseRequest,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_PURCHASES_QUERY_KEY,
+      });
+    },
+  });
+}
+
+export function useDeleteAdminTicket() {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, ApiClientError, number>({
+    mutationFn: deleteAdminTicketRequest,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ['events', 'mine', 'tickets'],
+      });
+      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
+    },
+  });
+}
+
+export function useAdminCheckIns() {
+  return useQuery<AdminCheckIn[], ApiClientError>({
+    queryKey: ADMIN_CHECKINS_QUERY_KEY,
+    queryFn: fetchAdminCheckIns,
+  });
+}
+
+export function useDeleteAdminCheckIn() {
+  const queryClient = useQueryClient();
+
+  return useMutation<void, ApiClientError, number>({
+    mutationFn: deleteAdminCheckInRequest,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ADMIN_CHECKINS_QUERY_KEY,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ['events', 'mine', 'tickets'],
+      });
+      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
     },
   });
 }

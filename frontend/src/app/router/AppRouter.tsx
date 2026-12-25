@@ -1,18 +1,14 @@
-import { Layers } from 'lucide-react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
 import { AuthenticatedLayout } from '../layouts/AuthenticatedLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
-import { Badge } from '../../components/ui/Badge';
-import { Card, CardContent } from '../../components/ui/Card';
-import { EmptyState } from '../../components/ui/EmptyState';
-import { PageHeader } from '../../components/ui/PageHeader';
 import { ProtectedRoute } from '../../features/auth/components/ProtectedRoute';
 import { PublicOnlyRoute } from '../../features/auth/components/PublicOnlyRoute';
 import { LoginPage } from '../../features/auth/pages/LoginPage';
+import { ProfilePage } from '../../features/auth/pages/ProfilePage';
 import { RegisterPage } from '../../features/auth/pages/RegisterPage';
+import { UsersAdminPage } from '../../features/auth/pages/UsersAdminPage';
 import { DoorStaffCheckInPage } from '../../features/checkins/pages/DoorStaffCheckInPage';
-import { DoorStaffProfilePage } from '../../features/checkins/pages/DoorStaffProfilePage';
 import { BrowseEventsPage } from '../../features/events/pages/BrowseEventsPage';
 import { EventDetailsPage } from '../../features/events/pages/EventDetailsPage';
 import { EventDiscoveryPage } from '../../features/events/pages/EventDiscoveryPage';
@@ -20,41 +16,11 @@ import { CreateEventPage } from '../../features/organizer/pages/CreateEventPage'
 import { EditEventPage } from '../../features/organizer/pages/EditEventPage';
 import { OrganizerDashboardPage } from '../../features/organizer/pages/OrganizerDashboardPage';
 import { OrganizerEventsPage } from '../../features/organizer/pages/OrganizerEventsPage';
-import { OrganizerProfilePage } from '../../features/organizer/pages/OrganizerProfilePage';
+import { OrganizerTicketsPage } from '../../features/organizer/pages/OrganizerTicketsPage';
+import { SystemAdminOperationsPage } from '../../features/organizer/pages/SystemAdminOperationsPage';
 import { CheckoutPage } from '../../features/purchases/pages/CheckoutPage';
 import { MyTicketsPage } from '../../features/tickets/pages/MyTicketsPage';
 import { TicketDetailPage } from '../../features/tickets/pages/TicketDetailPage';
-
-interface RolePlaceholderPageProps {
-  title: string;
-  description: string;
-  phaseLabel?: string;
-}
-
-function RolePlaceholderPage({
-  title,
-  description,
-  phaseLabel = 'Upcoming Workflow',
-}: RolePlaceholderPageProps) {
-  return (
-    <div className="space-y-6">
-      <PageHeader
-        title={title}
-        description={description}
-        actions={<Badge variant="neutral">{phaseLabel}</Badge>}
-      />
-      <Card>
-        <CardContent>
-          <EmptyState
-            icon={<Layers className="w-5 h-5" aria-hidden="true" />}
-            title={`${title} is ready for workflow integration`}
-            description="This workspace route is protected by role-based routing and uses the shared Eventra authenticated shell."
-          />
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
 
 export function AppRouter() {
   return (
@@ -81,12 +47,7 @@ export function AppRouter() {
           />
           <Route
             path="/attendee/profile"
-            element={
-              <RolePlaceholderPage
-                title="Attendee Profile"
-                description="Review your attendee account details."
-              />
-            }
+            element={<ProfilePage />}
           />
           <Route
             path="/attendee/*"
@@ -114,8 +75,24 @@ export function AppRouter() {
             element={<EditEventPage />}
           />
           <Route
+            path="/organizer/events/:slug/tickets"
+            element={<OrganizerTicketsPage />}
+          />
+          <Route
+            path="/organizer/tickets"
+            element={<OrganizerTicketsPage />}
+          />
+          <Route
+            path="/organizer/users"
+            element={<UsersAdminPage />}
+          />
+          <Route
+            path="/organizer/operations"
+            element={<SystemAdminOperationsPage />}
+          />
+          <Route
             path="/organizer/profile"
-            element={<OrganizerProfilePage />}
+            element={<ProfilePage />}
           />
           <Route
             path="/organizer/*"
@@ -132,7 +109,7 @@ export function AppRouter() {
           />
           <Route
             path="/door-staff/profile"
-            element={<DoorStaffProfilePage />}
+            element={<ProfilePage />}
           />
           <Route
             path="/door-staff/*"

@@ -1,12 +1,20 @@
-import { AlertCircle, CalendarX2, RefreshCw, Search, X } from 'lucide-react';
+import { AlertCircle, ArrowUpDown, CalendarX2, RefreshCw, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import { Select, type SelectOption } from '../../../components/ui/Select';
 import { EventCard } from '../components/EventCard';
 import { EventCardSkeleton } from '../components/EventCardSkeleton';
 import { usePublishedEvents } from '../hooks/usePublishedEvents';
 
 type SortOption = 'soonest' | 'newest' | 'price_asc' | 'price_desc';
+
+const SORT_OPTIONS: readonly SelectOption[] = [
+  { value: 'soonest', label: 'Sort: Upcoming soonest' },
+  { value: 'newest', label: 'Sort: Recently added' },
+  { value: 'price_asc', label: 'Sort: Price low to high' },
+  { value: 'price_desc', label: 'Sort: Price high to low' },
+];
 
 export function BrowseEventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -106,20 +114,15 @@ export function BrowseEventsPage() {
         </div>
 
         <div className="sm:border-l border-outline-variant sm:pl-2 flex items-center">
-          <label htmlFor="events-sort" className="sr-only">
-            Sort events
-          </label>
-          <select
+          <Select
             id="events-sort"
+            ariaLabel="Sort events"
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            className="w-full sm:w-48 rounded-md bg-transparent px-2.5 py-2 text-sm text-ink focus:outline-none cursor-pointer"
-          >
-            <option value="soonest">Sort: Upcoming soonest</option>
-            <option value="newest">Sort: Recently added</option>
-            <option value="price_asc">Sort: Price low to high</option>
-            <option value="price_desc">Sort: Price high to low</option>
-          </select>
+            options={SORT_OPTIONS}
+            leftIcon={<ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />}
+            onChange={(nextValue) => setSortBy(nextValue as SortOption)}
+            className="w-full sm:w-56"
+          />
         </div>
       </div>
 

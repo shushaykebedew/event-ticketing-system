@@ -6,8 +6,10 @@ import {
   Menu,
   PlusCircle,
   QrCode,
+  ShieldCheck,
   Ticket,
   User as UserIcon,
+  Users,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -47,6 +49,8 @@ const ROLE_NAV_ITEMS: Record<UserRole, readonly NavItem[]> = {
       end: true,
     },
     { label: 'My Events', to: '/organizer/events', icon: Calendar, end: true },
+    { label: 'Tickets & Attendees', to: '/organizer/tickets', icon: Ticket },
+    { label: 'Users & Staff', to: '/organizer/users', icon: Users },
     {
       label: 'Create Event',
       to: '/organizer/events/new',
@@ -66,6 +70,21 @@ const ROLE_PROFILE_ROUTES: Record<UserRole, string> = {
   door_staff: '/door-staff/profile',
 };
 
+function getNavItems(role: UserRole, isStaff: boolean): readonly NavItem[] {
+  const base = ROLE_NAV_ITEMS[role];
+  if (role === 'organizer' && isStaff) {
+    return [
+      ...base,
+      {
+        label: 'Purchases & Check-ins',
+        to: '/organizer/operations',
+        icon: ShieldCheck,
+      },
+    ];
+  }
+  return base;
+}
+
 export function AuthenticatedLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -75,7 +94,7 @@ export function AuthenticatedLayout() {
     return null;
   }
 
-  const navItems = ROLE_NAV_ITEMS[user.role];
+  const navItems = getNavItems(user.role, user.is_staff);
 
   const accountMenuItems: DropdownItem[] = [
     {

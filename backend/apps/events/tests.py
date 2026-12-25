@@ -819,3 +819,284 @@ class OrganizerMetricsAPITests(APITestCase):
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]["tickets_sold"], 3)
         self.assertEqual(response.data[0]["checked_in_count"], 1)
+
+    def test_organizer_can_list_own_event_tickets_and_attendees(self):
+        organizer = User.objects.create_user(
+            username="tkt_list_org",
+            email="tkt_list_org@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+        )
+        other_organizer = User.objects.create_user(
+            username="tkt_list_other_org",
+            email="tkt_list_other_org@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+        )
+        attendee = User.objects.create_user(
+            username="tkt_list_att",
+            email="tkt_list_att@example.com",
+            first_name="Abebe",
+            last_name="Kebede",
+            password="StrongPassword123!",
+            role=User.Role.ATTENDEE,
+        )
+        staff = User.objects.create_user(
+            username="tkt_list_staff",
+            email="tkt_list_staff@example.com",
+            password="StrongPassword123!",
+            role=User.Role.DOOR_STAFF,
+        )
+        now = timezone.now()
+        own_event = Event.objects.create(
+            organizer=organizer,
+            title="Own Event",
+            slug="own-event-tickets",
+            description="Own event.",
+            venue_name="Addis Arena",
+            venue_address="Addis Ababa",
+            starts_at=now + timedelta(days=5),
+            ends_at=now + timedelta(days=5, hours=3),
+            ticket_price=Decimal("200.00"),
+            ticket_quantity=50,
+            status=Event.Status.PUBLISHED,
+            published_at=now,
+        )
+        other_event = Event.objects.create(
+            organizer=other_organizer,
+            title="Other Event",
+            slug="other-event-tickets",
+            description="Other event.",
+            venue_name="Addis Arena",
+            venue_address="Addis Ababa",
+            starts_at=now + timedelta(days=6),
+            ends_at=now + timedelta(days=6, hours=3),
+            ticket_price=Decimal("200.00"),
+            ticket_quantity=50,
+            status=Event.Status.PUBLISHED,
+            published_at=now,
+        )
+        own_purchase = Purchase.objects.create(
+            attendee=attendee,
+            event=own_event,
+            quantity=1,
+            unit_price=own_event.ticket_price,
+            status=Purchase.Status.SUCCEEDED,
+        )
+        own_ticket = Ticket.objects.create(
+            purchase=own_purchase,
+            event=own_event,
+            attendee=attendee,
+        )
+        CheckIn.objects.create(ticket=own_ticket, checked_in_by=staff)
+
+        other_purchase = Purchase.objects.create(
+            attendee=attendee,
+            event=other_event,
+            quantity=1,
+            unit_price=other_event.ticket_price,
+            status=Purchase.Status.SUCCEEDED,
+        )
+        Ticket.objects.create(
+            purchase=other_purchase,
+            event=other_event,
+            attendee=attendee,
+        )
+
+        token = str(RefreshToken.for_user(organizer).access_token)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+        mine_resp = self.client.get(reverse("events:organizer-ticket-list"))
+        self.assertEqual(mine_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(mine_resp.data), 1)
+        self.assertEqual(mine_resp.data[0]["code"], str(own_ticket.code))
+        self.assertEqual(
+            mine_resp.data[0]["attendee_username"],
+            attendee.username,
+        )
+        self.assertEqual(mine_resp.data[0]["attendee_email"], attendee.email)
+        self.assertTrue(mine_resp.data[0]["is_checked_in"])
+        self.assertEqual(
+            mine_resp.data[0]["checked_in_by_username"],
+            staff.username,
+        )
+
+        per_event_resp = self.client.get(
+            reverse(
+                "events:event-ticket-list",
+                kwargs={"slug": own_event.slug},
+            )
+        )
+        self.assertEqual(per_event_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(per_event_resp.data), 1)
+
+        other_event_resp = self.client.get(
+            reverse(
+                "events:event-ticket-list",
+                kwargs={"slug": other_event.slug},
+            )
+        )
+        self.assertEqual(other_event_resp.status_code, status.HTTP_403_FORBIDDEN)
+
+        attendee_token = str(RefreshToken.for_user(attendee).access_token)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {attendee_token}")
+        self.assertEqual(
+            self.client.get(reverse("events:organizer-ticket-list")).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+    def test_organizer_can_cancel_own_event_only(self):
+        organizer = User.objects.create_user(
+            username="cancel_org",
+            email="cancel_org@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+        )
+        other_organizer = User.objects.create_user(
+            username="cancel_other_org",
+            email="cancel_other_org@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+        )
+        now = timezone.now()
+        own_event = Event.objects.create(
+            organizer=organizer,
+            title="Cancelable Event",
+            slug="cancelable-event",
+            description="Can be cancelled.",
+            venue_name="Addis Arena",
+            venue_address="Addis Ababa",
+            starts_at=now + timedelta(days=5),
+            ends_at=now + timedelta(days=5, hours=3),
+            ticket_price=Decimal("100.00"),
+            ticket_quantity=20,
+            status=Event.Status.PUBLISHED,
+            published_at=now,
+        )
+        other_event = Event.objects.create(
+            organizer=other_organizer,
+            title="Other Cancelable Event",
+            slug="other-cancelable-event",
+            description="Other event.",
+            venue_name="Addis Arena",
+            venue_address="Addis Ababa",
+            starts_at=now + timedelta(days=6),
+            ends_at=now + timedelta(days=6, hours=3),
+            ticket_price=Decimal("100.00"),
+            ticket_quantity=20,
+            status=Event.Status.DRAFT,
+        )
+
+        token = str(RefreshToken.for_user(organizer).access_token)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+        cancel_resp = self.client.post(
+            reverse("events:event-cancel", kwargs={"slug": own_event.slug})
+        )
+        self.assertEqual(cancel_resp.status_code, status.HTTP_200_OK)
+        own_event.refresh_from_db()
+        self.assertEqual(own_event.status, Event.Status.CANCELLED)
+
+        repeat_resp = self.client.post(
+            reverse("events:event-cancel", kwargs={"slug": own_event.slug})
+        )
+        self.assertEqual(repeat_resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+        other_resp = self.client.post(
+            reverse("events:event-cancel", kwargs={"slug": other_event.slug})
+        )
+        self.assertEqual(other_resp.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class EventDeleteAndAdminAPITests(APITestCase):
+    def test_owner_and_admin_delete_event_and_block_with_purchases(self):
+        organizer = User.objects.create_user(
+            username="del_org",
+            email="del_org@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+        )
+        other_org = User.objects.create_user(
+            username="del_other_org",
+            email="del_other_org@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+        )
+        admin = User.objects.create_user(
+            username="del_admin",
+            email="del_admin@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ORGANIZER,
+            is_staff=True,
+        )
+        attendee = User.objects.create_user(
+            username="del_attendee",
+            email="del_attendee@example.com",
+            password="StrongPassword123!",
+            role=User.Role.ATTENDEE,
+        )
+        now = timezone.now()
+        empty_event = Event.objects.create(
+            organizer=organizer,
+            title="Empty Draft",
+            slug="empty-draft",
+            description="No purchases yet.",
+            venue_name="Venue",
+            venue_address="Address",
+            starts_at=now + timedelta(days=5),
+            ends_at=now + timedelta(days=5, hours=2),
+            ticket_price=Decimal("50.00"),
+            ticket_quantity=10,
+            status=Event.Status.DRAFT,
+        )
+        sold_event = Event.objects.create(
+            organizer=organizer,
+            title="Sold Event",
+            slug="sold-event",
+            description="Has purchase.",
+            venue_name="Venue",
+            venue_address="Address",
+            starts_at=now + timedelta(days=6),
+            ends_at=now + timedelta(days=6, hours=2),
+            ticket_price=Decimal("50.00"),
+            ticket_quantity=10,
+            status=Event.Status.PUBLISHED,
+            published_at=now,
+        )
+        Purchase.objects.create(
+            attendee=attendee,
+            event=sold_event,
+            quantity=1,
+            unit_price=Decimal("50.00"),
+        )
+
+        # Non-owner organizer cannot delete
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(other_org).access_token}"
+        )
+        self.assertEqual(
+            self.client.delete(
+                reverse("events:event-detail", kwargs={"slug": empty_event.slug})
+            ).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        # System Admin can delete empty event across organizers
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(admin).access_token}"
+        )
+        self.assertEqual(
+            self.client.delete(
+                reverse("events:event-detail", kwargs={"slug": empty_event.slug})
+            ).status_code,
+            status.HTTP_204_NO_CONTENT,
+        )
+        self.assertFalse(Event.objects.filter(pk=empty_event.pk).exists())
+
+        # Event with purchases cannot be deleted
+        self.assertEqual(
+            self.client.delete(
+                reverse("events:event-detail", kwargs={"slug": sold_event.slug})
+            ).status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )

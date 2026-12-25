@@ -1,4 +1,4 @@
-import { ArrowLeft, Send } from 'lucide-react';
+import { ArrowLeft, Send, Users, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -13,6 +13,7 @@ import { Toast } from '../../../components/ui/Toast';
 import type { EventStatus } from '../../events/types';
 import { EventForm } from '../components/EventForm';
 import {
+  useCancelEvent,
   useOrganizerEvent,
   usePublishEvent,
   useUpdateEvent,
@@ -39,8 +40,10 @@ export function EditEventPage() {
     useOrganizerEvent(slug);
   const updateEvent = useUpdateEvent();
   const publishEvent = usePublishEvent();
+  const cancelEvent = useCancelEvent();
 
   const [publishModalOpen, setPublishModalOpen] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [feedback, setFeedback] = useState<{
     variant: 'success' | 'danger';
     message: string;
@@ -98,6 +101,29 @@ export function EditEventPage() {
     }
   }
 
+  async function handleCancel() {
+    if (!event || cancelEvent.isPending) {
+      return;
+    }
+
+    setFeedback(null);
+    try {
+      const cancelled = await cancelEvent.mutateAsync(event.slug);
+      setCancelModalOpen(false);
+      setFeedback({
+        variant: 'success',
+        message: `"${cancelled.title}" has been cancelled.`,
+      });
+    } catch (err) {
+      setCancelModalOpen(false);
+      setFeedback({
+        variant: 'danger',
+        message:
+          err instanceof Error ? err.message : 'Unable to cancel event.',
+      });
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -149,6 +175,29 @@ export function EditEventPage() {
                   >
                     View Public Page
                   </Link>
+                ) : null}
+                <Link
+                  to={`/organizer/events/${event.slug}/tickets`}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink hover:underline"
+                >
+                  <Users className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Attendees</span>
+                </Link>
+                {event.status !== 'cancelled' ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setCancelModalOpen(true)}
+                    leftIcon={
+                      <XCircle
+                        className="w-3.5 h-3.5 text-[#B91C1C]"
+                        aria-hidden="true"
+                      />
+                    }
+                    className="text-[#B91C1C] border-[#FCA5A5] hover:bg-rose-50"
+                  >
+                    Cancel Event
+                  </Button>
                 ) : null}
               </div>
             }
@@ -205,6 +254,34 @@ export function EditEventPage() {
                 onClick={() => void handlePublish()}
               >
                 Confirm Publish
+              </Button>
+            </div>
+          </Modal>
+
+          <Modal
+            isOpen={cancelModalOpen}
+            onClose={() => {
+              if (!cancelEvent.isPending) {
+                setCancelModalOpen(false);
+              }
+            }}
+            title="Cancel this event?"
+            description={`Cancelling "${event.title}" will remove it from public discovery and prevent any further edits or ticket purchases.`}
+          >
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                disabled={cancelEvent.isPending}
+                onClick={() => setCancelModalOpen(false)}
+              >
+                Keep Event
+              </Button>
+              <Button
+                variant="danger"
+                isLoading={cancelEvent.isPending}
+                onClick={() => void handleCancel()}
+              >
+                Confirm Cancel
               </Button>
             </div>
           </Modal>
