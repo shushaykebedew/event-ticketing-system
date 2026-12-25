@@ -28,7 +28,7 @@ export function LoginPage() {
     try {
       const profile = await login(values);
       const fromLocation = state?.from;
-      const requestedPath = fromLocation ? \`\${fromLocation.pathname}\${fromLocation.search}\${fromLocation.hash}\` : null;
+      const requestedPath = fromLocation ? fromLocation.pathname + fromLocation.search + fromLocation.hash : null;
       if (fromLocation && requestedPath && isPathAllowedForRole(fromLocation.pathname, profile.role)) {
         navigate(requestedPath, { replace: true });
         return;
