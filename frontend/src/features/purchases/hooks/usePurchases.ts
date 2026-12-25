@@ -27,6 +27,7 @@ export function useProcessSimulatedPayment() {
     onSuccess: (attempt) => {
       if (attempt.purchase_status === 'succeeded') {
         void queryClient.invalidateQueries({ queryKey: MY_TICKETS_QUERY_KEY });
+        void queryClient.invalidateQueries({ queryKey: ['events'] });
       }
     },
   });

@@ -41,6 +41,11 @@ export function registerUnauthorizedHandler(
   unauthorizedHandler = handler;
 }
 
+function expireSession(): void {
+  authTokenStore.clearTokens();
+  unauthorizedHandler?.();
+}
+
 function shouldSkipRefresh(url: string | undefined): boolean {
   if (!url) {
     return false;
@@ -93,12 +98,14 @@ apiClient.interceptors.response.use(
             return apiClient(originalRequest);
           }
 
-          authTokenStore.clearTokens();
-          unauthorizedHandler?.();
+          expireSession();
         } catch (refreshError) {
-          authTokenStore.clearTokens();
-          unauthorizedHandler?.();
-          return Promise.reject(normalizeApiError(refreshError));
+          const normalized = normalizeApiError(refreshError);
+          // A network failure says nothing about the session; keep it.
+          if (normalized.status === 401) {
+            expireSession();
+          }
+          return Promise.reject(normalized);
         }
       }
     }

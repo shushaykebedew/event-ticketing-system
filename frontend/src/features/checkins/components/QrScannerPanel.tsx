@@ -10,12 +10,14 @@ const UUID_REGEX =
 
 interface QrScannerPanelProps {
   isVerifying: boolean;
+  disabled: boolean;
   onDetectedTicketCode: (ticketCode: string) => void;
   resetSignal: number;
 }
 
 export function QrScannerPanel({
   isVerifying,
+  disabled,
   onDetectedTicketCode,
   resetSignal,
 }: QrScannerPanelProps) {
@@ -92,7 +94,11 @@ export function QrScannerPanel({
         { facingMode: 'environment' },
         {
           fps: 10,
-          qrbox: { width: 220, height: 220 },
+          // Sized from the video so it also fits small phone viewfinders.
+          qrbox: (width, height) => {
+            const side = Math.max(50, Math.floor(Math.min(width, height) * 0.7));
+            return { width: side, height: side };
+          },
         },
         (decodedText) => {
           const candidate = decodedText.trim();
@@ -173,6 +179,7 @@ export function QrScannerPanel({
             variant="primary"
             size="md"
             isLoading={isStarting}
+            disabled={disabled}
             onClick={() => void startScanner()}
             leftIcon={<Camera className="w-4 h-4" aria-hidden="true" />}
           >
@@ -188,10 +195,8 @@ export function QrScannerPanel({
           isScanning ? 'min-h-[260px]' : 'py-10 px-4'
         }`}
       >
-        <div
-          id={scannerElementId}
-          className={isScanning ? 'w-full max-w-sm mx-auto' : 'hidden'}
-        />
+        {/* Must stay laid out: the library sizes the video from its width. */}
+        <div id={scannerElementId} className="w-full max-w-sm mx-auto" />
         {!isScanning ? (
           <div className="flex flex-col items-center justify-center text-center gap-2 text-slate-300">
             <QrCode className="w-8 h-8 text-slate-400" aria-hidden="true" />

@@ -1,24 +1,53 @@
 import { apiClient } from '../../../lib/api/client';
+import { fetchAllPages } from '../../../lib/api/fetchAllPages';
+import type { Page } from '../../../types/api';
 import type { PublicEvent } from '../../events/types';
 import type {
-  AdminCheckIn,
-  AdminPurchase,
+  EventDoorStaff,
+  EventSummary,
   EventWritePayload,
+  MyEventsParams,
   OrganizerEvent,
   OrganizerTicket,
+  OrganizerTicketsParams,
+  SetDoorStaffVariables,
   UpdateEventVariables,
 } from '../types';
 
-export async function fetchMyEvents(): Promise<OrganizerEvent[]> {
-  const { data } = await apiClient.get<OrganizerEvent[]>('/events/mine/');
+export async function fetchMyEvents(
+  params: MyEventsParams,
+): Promise<Page<OrganizerEvent>> {
+  const { data } = await apiClient.get<Page<OrganizerEvent>>('/events/mine/', {
+    params,
+  });
   return data;
 }
 
-export async function fetchOrganizerEventBySlug(
+export function fetchMyEventOptions(): Promise<OrganizerEvent[]> {
+  return fetchAllPages<OrganizerEvent>('/events/mine/');
+}
+
+export async function fetchMyEventSummary(): Promise<EventSummary> {
+  const { data } = await apiClient.get<EventSummary>('/events/mine/summary/');
+  return data;
+}
+
+export async function fetchEventDoorStaff(
   slug: string,
-): Promise<PublicEvent> {
-  const { data } = await apiClient.get<PublicEvent>(
-    `/events/${encodeURIComponent(slug)}/`,
+): Promise<EventDoorStaff[]> {
+  const { data } = await apiClient.get<EventDoorStaff[]>(
+    `/events/${encodeURIComponent(slug)}/door-staff/`,
+  );
+  return data;
+}
+
+export async function setEventDoorStaffRequest({
+  slug,
+  staffIds,
+}: SetDoorStaffVariables): Promise<EventDoorStaff[]> {
+  const { data } = await apiClient.put<EventDoorStaff[]>(
+    `/events/${encodeURIComponent(slug)}/door-staff/`,
+    { door_staff: staffIds },
   );
   return data;
 }
@@ -55,46 +84,17 @@ export async function cancelEventRequest(slug: string): Promise<PublicEvent> {
   return data;
 }
 
-export async function fetchOrganizerTickets(
-  eventSlug?: string,
-): Promise<OrganizerTicket[]> {
+export async function fetchOrganizerTickets({
+  eventSlug,
+  ...params
+}: OrganizerTicketsParams): Promise<Page<OrganizerTicket>> {
   const url = eventSlug
     ? `/events/${encodeURIComponent(eventSlug)}/tickets/`
     : '/events/mine/tickets/';
-  const { data } = await apiClient.get<OrganizerTicket[]>(url);
+  const { data } = await apiClient.get<Page<OrganizerTicket>>(url, { params });
   return data;
 }
 
 export async function deleteEventRequest(slug: string): Promise<void> {
   await apiClient.delete(`/events/${encodeURIComponent(slug)}/`);
-}
-
-export async function fetchAdminPurchases(): Promise<AdminPurchase[]> {
-  const { data } = await apiClient.get<AdminPurchase[]>(
-    '/tickets/admin/purchases/',
-  );
-  return data;
-}
-
-export async function deleteAdminPurchaseRequest(
-  purchaseId: number,
-): Promise<void> {
-  await apiClient.delete(`/tickets/admin/purchases/${purchaseId}/`);
-}
-
-export async function deleteAdminTicketRequest(
-  ticketId: number,
-): Promise<void> {
-  await apiClient.delete(`/tickets/admin/tickets/${ticketId}/`);
-}
-
-export async function fetchAdminCheckIns(): Promise<AdminCheckIn[]> {
-  const { data } = await apiClient.get<AdminCheckIn[]>('/checkins/');
-  return data;
-}
-
-export async function deleteAdminCheckInRequest(
-  checkInId: number,
-): Promise<void> {
-  await apiClient.delete(`/checkins/${checkInId}/`);
 }

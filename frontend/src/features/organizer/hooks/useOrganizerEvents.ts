@@ -1,209 +1,116 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import type { ApiClientError } from '../../../lib/api/errors';
-import { getEventDetailQueryKey } from '../../events/hooks/useEventDetail';
-import { PUBLISHED_EVENTS_QUERY_KEY } from '../../events/hooks/usePublishedEvents';
+import type { Page } from '../../../types/api';
 import type { PublicEvent } from '../../events/types';
 import {
   cancelEventRequest,
   createEventRequest,
-  deleteAdminCheckInRequest,
-  deleteAdminPurchaseRequest,
-  deleteAdminTicketRequest,
   deleteEventRequest,
-  fetchAdminCheckIns,
-  fetchAdminPurchases,
+  fetchEventDoorStaff,
+  fetchMyEventOptions,
   fetchMyEvents,
-  fetchOrganizerEventBySlug,
+  fetchMyEventSummary,
   fetchOrganizerTickets,
   publishEventRequest,
+  setEventDoorStaffRequest,
   updateEventRequest,
 } from '../api/organizerEventsApi';
 import type {
-  AdminCheckIn,
-  AdminPurchase,
+  EventDoorStaff,
+  EventSummary,
   EventWritePayload,
+  MyEventsParams,
   OrganizerEvent,
   OrganizerTicket,
+  OrganizerTicketsParams,
+  SetDoorStaffVariables,
   UpdateEventVariables,
 } from '../types';
 
-export const MY_EVENTS_QUERY_KEY = ['events', 'mine'] as const;
-
-export function useMyEvents() {
-  return useQuery<OrganizerEvent[], ApiClientError>({
-    queryKey: MY_EVENTS_QUERY_KEY,
-    queryFn: fetchMyEvents,
+export function useMyEvents(params: MyEventsParams) {
+  return useQuery<Page<OrganizerEvent>, ApiClientError>({
+    queryKey: ['events', 'mine', params],
+    queryFn: () => fetchMyEvents(params),
+    placeholderData: keepPreviousData,
   });
 }
 
-export function useOrganizerEvent(slug: string | undefined) {
-  return useQuery<PublicEvent, ApiClientError>({
-    queryKey: getEventDetailQueryKey(slug),
-    queryFn: () => {
-      if (!slug) {
-        throw new Error('Event slug is required.');
-      }
-      return fetchOrganizerEventBySlug(slug);
-    },
-    enabled: Boolean(slug),
-    retry: (failureCount, error) => {
-      if (error.status === 404 || error.status === 403) {
-        return false;
-      }
-      return failureCount < 1;
+export function useMyEventOptions() {
+  return useQuery<OrganizerEvent[], ApiClientError>({
+    queryKey: ['events', 'mine', 'options'],
+    queryFn: fetchMyEventOptions,
+  });
+}
+
+export function useMyEventSummary() {
+  return useQuery<EventSummary, ApiClientError>({
+    queryKey: ['events', 'summary'],
+    queryFn: fetchMyEventSummary,
+  });
+}
+
+export function useOrganizerTickets(params: OrganizerTicketsParams) {
+  return useQuery<Page<OrganizerTicket>, ApiClientError>({
+    queryKey: ['events', 'tickets', params],
+    queryFn: () => fetchOrganizerTickets(params),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useEventDoorStaff(slug: string) {
+  return useQuery<EventDoorStaff[], ApiClientError>({
+    queryKey: ['events', 'door-staff', slug],
+    queryFn: () => fetchEventDoorStaff(slug),
+  });
+}
+
+/**
+ * Every event query is keyed under 'events', and any change to an event can
+ * show up in several of them, so a mutation simply refreshes them all.
+ */
+function useEventMutation<TResult, TVariables>(
+  mutationFn: (variables: TVariables) => Promise<TResult>,
+) {
+  const queryClient = useQueryClient();
+
+  return useMutation<TResult, ApiClientError, TVariables>({
+    mutationFn,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['events'] });
     },
   });
 }
 
 export function useCreateEvent() {
-  const queryClient = useQueryClient();
-
-  return useMutation<PublicEvent, ApiClientError, EventWritePayload>({
-    mutationFn: createEventRequest,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
-    },
-  });
+  return useEventMutation<PublicEvent, EventWritePayload>(createEventRequest);
 }
 
 export function useUpdateEvent() {
-  const queryClient = useQueryClient();
-
-  return useMutation<PublicEvent, ApiClientError, UpdateEventVariables>({
-    mutationFn: updateEventRequest,
-    onSuccess: (updated, variables) => {
-      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
-      void queryClient.invalidateQueries({
-        queryKey: PUBLISHED_EVENTS_QUERY_KEY,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: getEventDetailQueryKey(variables.slug),
-      });
-      if (updated.slug !== variables.slug) {
-        void queryClient.invalidateQueries({
-          queryKey: getEventDetailQueryKey(updated.slug),
-        });
-      }
-    },
-  });
+  return useEventMutation<PublicEvent, UpdateEventVariables>(
+    updateEventRequest,
+  );
 }
 
 export function usePublishEvent() {
-  const queryClient = useQueryClient();
-
-  return useMutation<PublicEvent, ApiClientError, string>({
-    mutationFn: publishEventRequest,
-    onSuccess: (published) => {
-      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
-      void queryClient.invalidateQueries({
-        queryKey: PUBLISHED_EVENTS_QUERY_KEY,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: getEventDetailQueryKey(published.slug),
-      });
-    },
-  });
+  return useEventMutation<PublicEvent, string>(publishEventRequest);
 }
 
 export function useCancelEvent() {
-  const queryClient = useQueryClient();
-
-  return useMutation<PublicEvent, ApiClientError, string>({
-    mutationFn: cancelEventRequest,
-    onSuccess: (cancelled) => {
-      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
-      void queryClient.invalidateQueries({
-        queryKey: PUBLISHED_EVENTS_QUERY_KEY,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: getEventDetailQueryKey(cancelled.slug),
-      });
-    },
-  });
-}
-
-export function useOrganizerTickets(eventSlug?: string) {
-  return useQuery<OrganizerTicket[], ApiClientError>({
-    queryKey: ['events', 'mine', 'tickets', eventSlug ?? 'all'] as const,
-    queryFn: () => fetchOrganizerTickets(eventSlug),
-  });
+  return useEventMutation<PublicEvent, string>(cancelEventRequest);
 }
 
 export function useDeleteEvent() {
-  const queryClient = useQueryClient();
-
-  return useMutation<void, ApiClientError, string>({
-    mutationFn: deleteEventRequest,
-    onSuccess: (_data, slug) => {
-      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
-      void queryClient.invalidateQueries({
-        queryKey: PUBLISHED_EVENTS_QUERY_KEY,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: getEventDetailQueryKey(slug),
-      });
-    },
-  });
+  return useEventMutation<void, string>(deleteEventRequest);
 }
 
-export const ADMIN_PURCHASES_QUERY_KEY = ['admin', 'purchases'] as const;
-export const ADMIN_CHECKINS_QUERY_KEY = ['admin', 'checkins'] as const;
-
-export function useAdminPurchases() {
-  return useQuery<AdminPurchase[], ApiClientError>({
-    queryKey: ADMIN_PURCHASES_QUERY_KEY,
-    queryFn: fetchAdminPurchases,
-  });
-}
-
-export function useDeleteAdminPurchase() {
-  const queryClient = useQueryClient();
-
-  return useMutation<void, ApiClientError, number>({
-    mutationFn: deleteAdminPurchaseRequest,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ADMIN_PURCHASES_QUERY_KEY,
-      });
-    },
-  });
-}
-
-export function useDeleteAdminTicket() {
-  const queryClient = useQueryClient();
-
-  return useMutation<void, ApiClientError, number>({
-    mutationFn: deleteAdminTicketRequest,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['events', 'mine', 'tickets'],
-      });
-      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
-    },
-  });
-}
-
-export function useAdminCheckIns() {
-  return useQuery<AdminCheckIn[], ApiClientError>({
-    queryKey: ADMIN_CHECKINS_QUERY_KEY,
-    queryFn: fetchAdminCheckIns,
-  });
-}
-
-export function useDeleteAdminCheckIn() {
-  const queryClient = useQueryClient();
-
-  return useMutation<void, ApiClientError, number>({
-    mutationFn: deleteAdminCheckInRequest,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ADMIN_CHECKINS_QUERY_KEY,
-      });
-      void queryClient.invalidateQueries({
-        queryKey: ['events', 'mine', 'tickets'],
-      });
-      void queryClient.invalidateQueries({ queryKey: MY_EVENTS_QUERY_KEY });
-    },
-  });
+export function useSetEventDoorStaff() {
+  return useEventMutation<EventDoorStaff[], SetDoorStaffVariables>(
+    setEventDoorStaffRequest,
+  );
 }

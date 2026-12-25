@@ -1,7 +1,8 @@
-import { ArrowLeft, Calendar, MapPin, ShieldCheck, Ticket } from 'lucide-react';
+import { Calendar, MapPin, ShieldCheck, Ticket } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
+import { BackLink } from '../../../components/ui/BackLink';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card, CardContent } from '../../../components/ui/Card';
@@ -12,25 +13,18 @@ import {
   formatEventDate,
   formatEventTimeRange,
 } from '../../events/utils/formatters';
-import { useMyTickets } from '../hooks/useMyTickets';
+import { useMyTicket } from '../hooks/useMyTickets';
 
 export function TicketDetailPage() {
-  const { code } = useParams<{ code: string }>();
+  const { code = '' } = useParams<{ code: string }>();
   const navigate = useNavigate();
-  const { data: tickets, isLoading, isError, error, refetch } = useMyTickets();
-
-  const ticket = tickets?.find((item) => item.code === code) ?? null;
+  const { data: ticket, isLoading, error, refetch } = useMyTicket(code);
+  const isError = error !== null && error.status !== 404;
 
   return (
     <div className="max-w-lg mx-auto space-y-6">
       <div>
-        <Link
-          to="/attendee/tickets"
-          className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to My Tickets</span>
-        </Link>
+        <BackLink to="/attendee/tickets" label="Back to My Tickets" />
       </div>
 
       {isLoading ? (
@@ -41,7 +35,7 @@ export function TicketDetailPage() {
             <Skeleton className="h-4 w-3/4 mx-auto" />
           </CardContent>
         </Card>
-      ) : isError ? (
+      ) : isError && !ticket ? (
         <ErrorState
           title="Unable to load ticket"
           message={error.message}

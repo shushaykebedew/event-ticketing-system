@@ -1,26 +1,35 @@
 import { apiClient } from '../../../lib/api/client';
 import { ApiClientError } from '../../../lib/api/errors';
-import type { AdmissionResult, CheckInAdmittedResponse } from '../types';
+import type {
+  AdmissionResult,
+  CheckInAdmittedResponse,
+  CheckInRequest,
+  RefusalKind,
+} from '../types';
 
-function extractRefusalReason(raw: unknown, fallback: string): string {
-  if (
-    typeof raw === 'object' &&
-    raw !== null &&
-    'reason' in raw &&
-    typeof (raw as { reason: unknown }).reason === 'string'
-  ) {
-    return (raw as { reason: string }).reason;
-  }
-  return fallback;
+interface RefusalBody {
+  code: RefusalKind;
+  reason: string;
 }
 
-export async function checkInTicketRequest(
-  ticketCode: string,
-): Promise<AdmissionResult> {
+function isRefusalBody(body: unknown): body is RefusalBody {
+  return (
+    typeof body === 'object' &&
+    body !== null &&
+    'code' in body &&
+    'reason' in body
+  );
+}
+
+/** Resolves for every outcome so the gate screen always has an answer. */
+export async function checkInTicketRequest({
+  ticketCode,
+  eventId,
+}: CheckInRequest): Promise<AdmissionResult> {
   try {
     const { data } = await apiClient.post<CheckInAdmittedResponse>(
       '/checkins/',
-      { ticket_code: ticketCode },
+      { ticket_code: ticketCode, event_id: eventId },
     );
 
     return {
@@ -31,46 +40,24 @@ export async function checkInTicketRequest(
       checkedInAt: data.checked_in_at,
     };
   } catch (error) {
-    if (error instanceof ApiClientError) {
-      if (error.status === 409) {
-        return {
-          kind: 'already_checked_in',
-          ticketCode,
-          reason: extractRefusalReason(
-            error.raw,
-            'Ticket has already been checked in.',
-          ),
-        };
-      }
+    const apiError = error instanceof ApiClientError ? error : null;
 
-      if (error.status === 404) {
-        return {
-          kind: 'invalid_ticket',
-          ticketCode,
-          reason: extractRefusalReason(error.raw, 'Ticket not found.'),
-        };
-      }
-
-      const isAuthOrValidation =
-        error.status === 400 ||
-        error.status === 401 ||
-        error.status === 403;
-
+    if (apiError && isRefusalBody(apiError.raw)) {
       return {
-        kind: 'verification_error',
+        kind: apiError.raw.code,
         ticketCode,
-        status: error.status,
-        message: error.detail ?? error.message,
-        canRetry: !isAuthOrValidation,
+        reason: apiError.raw.reason,
       };
     }
 
+    const status = apiError?.status ?? null;
     return {
       kind: 'verification_error',
       ticketCode,
-      status: null,
-      message: 'Unable to reach verification server. Please retry.',
-      canRetry: true,
+      status,
+      message:
+        apiError?.message ?? 'Unable to reach verification server. Please retry.',
+      canRetry: status === null || status >= 500,
     };
   }
 }

@@ -1,14 +1,16 @@
+import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 
+import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
+
 import { AuthenticatedLayout } from '../layouts/AuthenticatedLayout';
-import { PublicLayout } from '../layouts/PublicLayout';
+import { PublicContainer, PublicLayout } from '../layouts/PublicLayout';
 import { ProtectedRoute } from '../../features/auth/components/ProtectedRoute';
 import { PublicOnlyRoute } from '../../features/auth/components/PublicOnlyRoute';
 import { LoginPage } from '../../features/auth/pages/LoginPage';
 import { ProfilePage } from '../../features/auth/pages/ProfilePage';
 import { RegisterPage } from '../../features/auth/pages/RegisterPage';
-import { UsersAdminPage } from '../../features/auth/pages/UsersAdminPage';
-import { DoorStaffCheckInPage } from '../../features/checkins/pages/DoorStaffCheckInPage';
+import { UsersPage } from '../../features/users/pages/UsersPage';
 import { BrowseEventsPage } from '../../features/events/pages/BrowseEventsPage';
 import { EventDetailsPage } from '../../features/events/pages/EventDetailsPage';
 import { EventDiscoveryPage } from '../../features/events/pages/EventDiscoveryPage';
@@ -17,18 +19,28 @@ import { EditEventPage } from '../../features/organizer/pages/EditEventPage';
 import { OrganizerDashboardPage } from '../../features/organizer/pages/OrganizerDashboardPage';
 import { OrganizerEventsPage } from '../../features/organizer/pages/OrganizerEventsPage';
 import { OrganizerTicketsPage } from '../../features/organizer/pages/OrganizerTicketsPage';
-import { SystemAdminOperationsPage } from '../../features/organizer/pages/SystemAdminOperationsPage';
+import { SystemAdminOperationsPage } from '../../features/admin/pages/SystemAdminOperationsPage';
 import { CheckoutPage } from '../../features/purchases/pages/CheckoutPage';
 import { MyTicketsPage } from '../../features/tickets/pages/MyTicketsPage';
 import { TicketDetailPage } from '../../features/tickets/pages/TicketDetailPage';
+
+// Only door staff need the camera scanner library, so load it on demand.
+const DoorStaffCheckInPage = lazy(async () => {
+  const page = await import(
+    '../../features/checkins/pages/DoorStaffCheckInPage'
+  );
+  return { default: page.DoorStaffCheckInPage };
+});
 
 export function AppRouter() {
   return (
     <Routes>
       <Route element={<PublicLayout />}>
         <Route path="/" element={<EventDiscoveryPage />} />
-        <Route path="/events" element={<BrowseEventsPage />} />
-        <Route path="/events/:slug" element={<EventDetailsPage />} />
+        <Route element={<PublicContainer />}>
+          <Route path="/events" element={<BrowseEventsPage />} />
+          <Route path="/events/:slug" element={<EventDetailsPage />} />
+        </Route>
       </Route>
 
       <Route element={<PublicOnlyRoute />}>
@@ -84,7 +96,7 @@ export function AppRouter() {
           />
           <Route
             path="/organizer/users"
-            element={<UsersAdminPage />}
+            element={<UsersPage />}
           />
           <Route
             path="/organizer/operations"
@@ -105,7 +117,11 @@ export function AppRouter() {
         <Route element={<AuthenticatedLayout />}>
           <Route
             path="/door-staff/check-in"
-            element={<DoorStaffCheckInPage />}
+            element={
+              <Suspense fallback={<LoadingSpinner />}>
+                <DoorStaffCheckInPage />
+              </Suspense>
+            }
           />
           <Route
             path="/door-staff/profile"

@@ -32,7 +32,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
-  const clearSession = useCallback(() => {
+  const logout = useCallback(() => {
     authTokenStore.clearTokens();
     setUser(null);
     queryClient.clear();
@@ -50,25 +50,22 @@ export function AuthProvider({ children }: PropsWithChildren) {
       return access;
     });
 
-    registerUnauthorizedHandler(() => {
-      setUser(null);
-      queryClient.clear();
-    });
+    registerUnauthorizedHandler(logout);
 
     return () => {
       registerTokenRefreshHandler(null);
       registerUnauthorizedHandler(null);
     };
-  }, [queryClient]);
+  }, [logout]);
 
   useEffect(() => {
     let isMounted = true;
 
     async function restoreSession() {
-      const accessToken = authTokenStore.getAccessToken();
-      const refreshToken = authTokenStore.getRefreshToken();
-
-      if (!accessToken && !refreshToken) {
+      if (
+        !authTokenStore.getAccessToken() &&
+        !authTokenStore.getRefreshToken()
+      ) {
         if (isMounted) {
           setIsLoading(false);
         }
@@ -76,20 +73,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
 
       try {
-        if (!accessToken && refreshToken) {
-          const { access } = await refreshAccessTokenRequest(refreshToken);
-          authTokenStore.setTokens({ access });
-        }
-
         const profile = await fetchCurrentUserRequest();
         if (isMounted) {
           setUser(profile);
         }
       } catch {
-        authTokenStore.clearTokens();
-        if (isMounted) {
-          setUser(null);
-        }
+        // The API client already cleared the tokens if the session is invalid.
       } finally {
         if (isMounted) {
           setIsLoading(false);
@@ -134,10 +123,6 @@ export function AuthProvider({ children }: PropsWithChildren) {
     },
     [],
   );
-
-  const logout = useCallback(() => {
-    clearSession();
-  }, [clearSession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

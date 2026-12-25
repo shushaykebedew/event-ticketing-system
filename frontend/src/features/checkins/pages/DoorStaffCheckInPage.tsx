@@ -3,16 +3,20 @@ import { useMutation } from '@tanstack/react-query';
 import { QrCode, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useSearchParams } from 'react-router-dom';
 
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card, CardContent, CardHeader } from '../../../components/ui/Card';
+import { ErrorState } from '../../../components/ui/ErrorState';
 import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
-import { Toast } from '../../../components/ui/Toast';
+import { Select } from '../../../components/ui/Select';
+import { formatEventShortDateTime } from '../../events/utils/formatters';
 import { checkInTicketRequest } from '../api/checkinsApi';
 import { AdmissionResultBanner } from '../components/AdmissionResultBanner';
 import { QrScannerPanel } from '../components/QrScannerPanel';
+import { useAssignedEvents } from '../hooks/useAssignedEvents';
 import {
   manualCheckInSchema,
   type ManualCheckInFormValues,
@@ -24,13 +28,22 @@ export function DoorStaffCheckInPage() {
     null,
   );
   const [resetSignal, setResetSignal] = useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Held in state, with the URL only remembering it across reloads: router
+  // updates are deferred, so the camera could otherwise be re-armed while the
+  // previous event was still selected.
+  const [eventId, setEventId] = useState(searchParams.get('event'));
+  const eventsQuery = useAssignedEvents();
+
+  const events = eventsQuery.data ?? [];
+  // With a single event on there is nothing to choose.
+  const selectedEvent =
+    events.find((event) => String(event.id) === eventId) ??
+    (events.length === 1 ? events[0] : undefined);
 
   const checkInMutation = useMutation({
-    mutationFn: (ticketCode: string) =>
-      checkInTicketRequest(ticketCode.trim()),
-    onSuccess: (result) => {
-      setLatestResult(result);
-    },
+    mutationFn: checkInTicketRequest,
+    onSuccess: setLatestResult,
   });
 
   const {
@@ -46,10 +59,10 @@ export function DoorStaffCheckInPage() {
   });
 
   function submitTicketCode(ticketCode: string) {
-    if (checkInMutation.isPending) {
+    if (checkInMutation.isPending || !selectedEvent) {
       return;
     }
-    checkInMutation.mutate(ticketCode);
+    checkInMutation.mutate({ ticketCode, eventId: selectedEvent.id });
   }
 
   function handleResetForNext() {
@@ -71,6 +84,44 @@ export function DoorStaffCheckInPage() {
         }
       />
 
+      {eventsQuery.isError ? (
+        <ErrorState
+          title="Unable to load events"
+          message={eventsQuery.error.message}
+          onRetry={() => void eventsQuery.refetch()}
+        />
+      ) : (
+        <Card>
+          <CardContent className="space-y-2">
+            <Select
+              label="Event at this door"
+              value={selectedEvent ? String(selectedEvent.id) : ''}
+              options={events.map((event) => ({
+                value: String(event.id),
+                label: `${event.title} · ${formatEventShortDateTime(event.starts_at)}`,
+              }))}
+              placeholder={
+                eventsQuery.isLoading
+                  ? 'Loading events...'
+                  : 'Select an event to start checking in'
+              }
+              disabled={eventsQuery.isLoading || checkInMutation.isPending}
+              onChange={(nextId) => {
+                setEventId(nextId);
+                setSearchParams({ event: nextId }, { replace: true });
+                handleResetForNext();
+              }}
+            />
+            {eventsQuery.isSuccess && events.length === 0 ? (
+              <p role="status" className="text-sm text-ink-muted">
+                You are not assigned to any upcoming event. Ask an organizer to
+                assign you.
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      )}
+
       {latestResult ? (
         <AdmissionResultBanner
           result={latestResult}
@@ -82,6 +133,7 @@ export function DoorStaffCheckInPage() {
 
       <QrScannerPanel
         isVerifying={checkInMutation.isPending}
+        disabled={!selectedEvent}
         onDetectedTicketCode={submitTicketCode}
         resetSignal={resetSignal}
       />
@@ -107,7 +159,7 @@ export function DoorStaffCheckInPage() {
               <Input
                 aria-label="Ticket UUID"
                 placeholder="Paste or type ticket UUID..."
-                disabled={checkInMutation.isPending}
+                disabled={checkInMutation.isPending || !selectedEvent}
                 error={errors.ticket_code?.message}
                 className="font-mono"
                 {...register('ticket_code')}
@@ -118,6 +170,7 @@ export function DoorStaffCheckInPage() {
               type="submit"
               size="lg"
               isLoading={checkInMutation.isPending}
+              disabled={!selectedEvent}
               className="sm:w-44 shrink-0"
             >
               Validate Ticket
@@ -126,10 +179,6 @@ export function DoorStaffCheckInPage() {
         </CardContent>
       </Card>
 
-      <Toast
-        variant="info"
-        message="Check-in history is not displayed because the backend exposes POST /api/checkins/ only (no check-in history endpoint)."
-      />
     </div>
   );
 }

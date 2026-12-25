@@ -1,4 +1,5 @@
-import type { PublicEvent } from '../events/types';
+import type { PageParams } from '../../types/api';
+import type { EventStatus, PublicEvent } from '../events/types';
 
 export interface OrganizerEvent extends PublicEvent {
   tickets_sold: number;
@@ -43,33 +44,35 @@ export interface UpdateEventVariables {
   payload: Partial<EventWritePayload>;
 }
 
-export interface AdminPurchase {
-  id: number;
-  attendee_id: number;
-  attendee_username: string;
-  attendee_email: string;
-  event_id: number;
-  event_title: string;
-  event_slug: string;
-  event_currency: string;
-  quantity: number;
-  unit_price: string;
-  total_amount: string;
-  status: 'pending' | 'succeeded' | 'failed';
-  tickets_count: number;
-  created_at: string;
-  updated_at: string;
+export interface MyEventsParams extends PageParams {
+  status?: EventStatus;
 }
 
-export interface AdminCheckIn {
+export interface OrganizerTicketsParams extends PageParams {
+  eventSlug?: string;
+  search?: string;
+  checked_in?: 'true' | 'false';
+}
+
+export interface EventSummary {
+  total_events: number;
+  published: number;
+  draft: number;
+  cancelled: number;
+  capacity: number;
+  tickets_sold: number;
+  checked_in: number;
+}
+
+export interface EventDoorStaff {
   id: number;
-  ticket_id: number;
-  ticket_code: string;
-  event_id: number;
-  event_title: string;
-  event_slug: string;
-  attendee_username: string;
-  attendee_email: string;
-  checked_in_by_username: string;
-  checked_in_at: string;
+  username: string;
+  first_name: string;
+  last_name: string;
+  assigned: boolean;
+}
+
+export interface SetDoorStaffVariables {
+  slug: string;
+  staffIds: number[];
 }

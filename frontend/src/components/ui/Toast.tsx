@@ -8,6 +8,12 @@ import {
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'danger';
 
+/** Outcome message a page shows after an action. */
+export interface Feedback {
+  variant: 'success' | 'danger';
+  message: string;
+}
+
 interface ToastProps {
   variant?: ToastVariant;
   message: string;

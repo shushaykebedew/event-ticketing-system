@@ -9,27 +9,19 @@ import { Button } from '../../../components/ui/Button';
 import { Card, CardContent, CardHeader } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
-import { Toast } from '../../../components/ui/Toast';
-import { ApiClientError } from '../../../lib/api/errors';
+import { Toast, type Feedback } from '../../../components/ui/Toast';
+import { applyServerErrors } from '../../../lib/formErrors';
 import { useAuth } from '../hooks/useAuth';
 import {
   profileUpdateSchema,
   type ProfileUpdateFormValues,
 } from '../schemas/authSchemas';
-
-const ROLE_LABELS: Record<string, string> = {
-  attendee: 'Attendee',
-  organizer: 'Organizer',
-  door_staff: 'Door Staff',
-};
+import { ROLE_LABELS } from '../utils/roles';
 
 export function ProfilePage() {
   const { user, updateProfile, logout } = useAuth();
   const navigate = useNavigate();
-  const [feedback, setFeedback] = useState<{
-    variant: 'success' | 'danger';
-    message: string;
-  } | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const {
     register,
@@ -59,29 +51,15 @@ export function ProfilePage() {
         message: 'Profile updated successfully.',
       });
     } catch (error) {
-      if (error instanceof ApiClientError) {
-        if (error.fieldErrors) {
-          for (const [field, messages] of Object.entries(error.fieldErrors)) {
-            if (
-              field === 'email' ||
-              field === 'first_name' ||
-              field === 'last_name'
-            ) {
-              setError(field, { message: messages.join(' ') });
-            }
-          }
-        }
-        setFeedback({
-          variant: 'danger',
-          message: error.detail ?? error.message,
-        });
-        return;
+      const message = applyServerErrors(
+        error,
+        ['email', 'first_name', 'last_name'],
+        setError,
+        'Unable to update profile. Please try again.',
+      );
+      if (message) {
+        setFeedback({ variant: 'danger', message });
       }
-
-      setFeedback({
-        variant: 'danger',
-        message: 'Unable to update profile. Please try again.',
-      });
     }
   }
 
@@ -93,7 +71,7 @@ export function ProfilePage() {
         actions={
           <div className="flex items-center gap-2">
             <Badge variant="brand">
-              {ROLE_LABELS[user.role] ?? user.role}
+              {ROLE_LABELS[user.role]}
             </Badge>
             {user.is_staff ? <Badge variant="success">System Admin</Badge> : null}
           </div>

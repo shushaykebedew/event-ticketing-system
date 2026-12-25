@@ -1,19 +1,19 @@
 import {
-  AlertCircle,
-  ArrowLeft,
   Calendar,
   MapPin,
   Minus,
   Plus,
-  RefreshCw,
   Ticket,
   Users,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
+import { BackLink } from '../../../components/ui/BackLink';
 import { Button } from '../../../components/ui/Button';
+import { ErrorState } from '../../../components/ui/ErrorState';
 import { Toast } from '../../../components/ui/Toast';
+import { getErrorMessage } from '../../../lib/api/errors';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { useCreatePurchase } from '../../purchases/hooks/usePurchases';
 import { useEventDetail } from '../hooks/useEventDetail';
@@ -21,6 +21,7 @@ import {
   formatEventDate,
   formatEventTimeRange,
   formatTicketPrice,
+  hasEventEnded,
 } from '../utils/formatters';
 
 export function EventDetailsPage() {
@@ -36,16 +37,16 @@ export function EventDetailsPage() {
   const [quantityError, setQuantityError] = useState<string | null>(null);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
 
-  function updateQuantity(nextValue: number, maxCapacity: number) {
+  function updateQuantity(nextValue: number, available: number) {
     setPurchaseError(null);
     if (!Number.isInteger(nextValue) || nextValue < 1) {
       setQuantity(1);
       setQuantityError('Quantity must be at least 1.');
       return;
     }
-    if (nextValue > maxCapacity) {
-      setQuantity(maxCapacity);
-      setQuantityError(`Quantity cannot exceed event capacity (${maxCapacity}).`);
+    if (nextValue > available) {
+      setQuantity(available);
+      setQuantityError(`Only ${available} left for this event.`);
       return;
     }
     setQuantityError(null);
@@ -71,40 +72,34 @@ export function EventDetailsPage() {
       return;
     }
 
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > event.ticket_quantity) {
-      setQuantityError(
-        `Enter a whole number between 1 and ${event.ticket_quantity}.`,
-      );
-      return;
-    }
-
     try {
       const purchase = await createPurchase.mutateAsync({
         event_id: event.id,
         quantity,
       });
       navigate('/attendee/checkout', { state: { purchase } });
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Unable to create purchase. Please try again.';
-      setPurchaseError(message);
+    } catch (error) {
+      setPurchaseError(
+        getErrorMessage(error, 'Unable to create purchase. Please try again.'),
+      );
     }
   }
 
-  const isPublished = event?.status === 'published';
+  const unavailableReason = !event
+    ? null
+    : event.status !== 'published'
+      ? 'This event is not currently published for ticket purchases.'
+      : hasEventEnded(event.ends_at)
+        ? 'This event has already ended.'
+        : event.tickets_available < 1
+          ? 'Sold out. No tickets are left for this event.'
+          : null;
+  const isOnSale = unavailableReason === null;
 
   return (
-    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10">
+    <>
       <div className="mb-6">
-        <Link
-          to="/events"
-          className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink transition-colors duration-120"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to Events</span>
-        </Link>
+        <BackLink to="/events" label="Back to Events" />
       </div>
 
       {isLoading ? (
@@ -132,31 +127,11 @@ export function EventDetailsPage() {
           </Link>
         </div>
       ) : isError ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] p-6 text-[#7F1D1D] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle
-              className="w-5 h-5 mt-0.5 shrink-0"
-              aria-hidden="true"
-            />
-            <div>
-              <h1 className="text-sm font-semibold">
-                Unable to load event details
-              </h1>
-              <p className="text-sm mt-0.5">{error.message}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-medium text-[#7F1D1D] border border-[#FCA5A5] hover:bg-rose-50 cursor-pointer shrink-0"
-          >
-            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Retry</span>
-          </button>
-        </div>
+        <ErrorState
+          title="Unable to load event details"
+          message={error.message}
+          onRetry={() => void refetch()}
+        />
       ) : event ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           <div className="lg:col-span-7 flex flex-col gap-8">
@@ -235,15 +210,12 @@ export function EventDetailsPage() {
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-low border border-outline-variant px-3 py-1 text-xs font-medium text-ink-muted tabular-nums">
                 <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Capacity: {event.ticket_quantity}</span>
+                <span>{event.tickets_available} left</span>
               </span>
             </div>
 
-            {!isPublished ? (
-              <Toast
-                variant="warning"
-                message="This event is not currently published for ticket purchases."
-              />
+            {unavailableReason ? (
+              <Toast variant="warning" message={unavailableReason} />
             ) : null}
 
             <div className="flex items-center justify-between rounded-lg border border-outline-variant bg-surface p-3.5">
@@ -264,12 +236,12 @@ export function EventDetailsPage() {
                   type="button"
                   aria-label="Decrease quantity"
                   disabled={
-                    !isPublished ||
+                    !isOnSale ||
                     createPurchase.isPending ||
                     quantity <= 1
                   }
                   onClick={() =>
-                    updateQuantity(quantity - 1, event.ticket_quantity)
+                    updateQuantity(quantity - 1, event.tickets_available)
                   }
                   className="w-8 h-8 rounded-lg border border-outline-variant bg-surface-card flex items-center justify-center text-ink hover:bg-surface-low disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                 >
@@ -279,28 +251,28 @@ export function EventDetailsPage() {
                   id="ticket-quantity-input"
                   type="number"
                   min={1}
-                  max={event.ticket_quantity}
-                  disabled={!isPublished || createPurchase.isPending}
+                  max={event.tickets_available}
+                  disabled={!isOnSale || createPurchase.isPending}
                   value={quantity}
                   onChange={(e) => {
                     const parsed = Number.parseInt(e.target.value, 10);
                     updateQuantity(
                       Number.isNaN(parsed) ? 0 : parsed,
-                      event.ticket_quantity,
+                      event.tickets_available,
                     );
                   }}
-                  className="w-14 text-center rounded-lg border border-outline-variant bg-surface-card py-1.5 text-sm font-medium text-ink tabular-nums focus:border-brand focus:outline-none"
+                  className="w-16 text-center rounded-lg border border-outline-variant bg-surface-card py-1.5 text-sm font-medium text-ink tabular-nums focus:border-brand focus:outline-none"
                 />
                 <button
                   type="button"
                   aria-label="Increase quantity"
                   disabled={
-                    !isPublished ||
+                    !isOnSale ||
                     createPurchase.isPending ||
-                    quantity >= event.ticket_quantity
+                    quantity >= event.tickets_available
                   }
                   onClick={() =>
-                    updateQuantity(quantity + 1, event.ticket_quantity)
+                    updateQuantity(quantity + 1, event.tickets_available)
                   }
                   className="w-8 h-8 rounded-lg border border-outline-variant bg-surface-card flex items-center justify-center text-ink hover:bg-surface-low disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                 >
@@ -319,7 +291,7 @@ export function EventDetailsPage() {
 
             <Button
               size="lg"
-              disabled={!isPublished || Boolean(quantityError)}
+              disabled={!isOnSale || Boolean(quantityError)}
               isLoading={createPurchase.isPending}
               onClick={() => void handleStartPurchase()}
               leftIcon={<Ticket className="w-4 h-4" aria-hidden="true" />}
@@ -337,6 +309,6 @@ export function EventDetailsPage() {
           </aside>
         </div>
       ) : null}
-    </main>
+    </>
   );
 }

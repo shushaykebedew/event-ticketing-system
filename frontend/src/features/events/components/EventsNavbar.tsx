@@ -3,17 +3,25 @@ import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 
 import { useAuth } from '../../auth/hooks/useAuth';
-import { getRoleHomeRoute } from '../../auth/utils/roles';
+import type { UserRole } from '../../auth/types';
+import { getRoleHomeRoute, ROLE_LABELS } from '../../auth/utils/roles';
 
-const ROLE_LABELS: Record<string, string> = {
-  attendee: 'Attendee',
-  organizer: 'Organizer',
-  door_staff: 'Door Staff',
+const WORKSPACE_LINKS: Record<UserRole, { to: string; label: string }> = {
+  attendee: { to: '/attendee/tickets', label: 'My Tickets' },
+  organizer: {
+    to: getRoleHomeRoute('organizer'),
+    label: 'Organizer Workspace',
+  },
+  door_staff: {
+    to: getRoleHomeRoute('door_staff'),
+    label: 'Door Staff Console',
+  },
 };
 
 export function EventsNavbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const workspace = user ? WORKSPACE_LINKS[user.role] : null;
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive
@@ -45,14 +53,9 @@ export function EventsNavbar() {
             <NavLink to="/events" className={navLinkClass}>
               Browse Events
             </NavLink>
-            {isAuthenticated && user && user.role !== 'attendee' ? (
-              <NavLink
-                to={getRoleHomeRoute(user.role)}
-                className={navLinkClass}
-              >
-                {user.role === 'organizer'
-                  ? 'Organizer Workspace'
-                  : 'Door Staff Console'}
+            {workspace ? (
+              <NavLink to={workspace.to} className={navLinkClass}>
+                {workspace.label}
               </NavLink>
             ) : null}
           </nav>
@@ -64,7 +67,7 @@ export function EventsNavbar() {
               <div className="flex items-center gap-2 text-sm">
                 <span className="font-medium text-ink">{user.username}</span>
                 <span className="rounded-full bg-surface-low border border-outline-variant px-2.5 py-0.5 text-xs font-medium text-ink-muted">
-                  {ROLE_LABELS[user.role] ?? user.role}
+                  {ROLE_LABELS[user.role]}
                 </span>
               </div>
               <button
@@ -127,15 +130,13 @@ export function EventsNavbar() {
             >
               Browse Events
             </NavLink>
-            {isAuthenticated && user && user.role !== 'attendee' ? (
+            {workspace ? (
               <NavLink
-                to={getRoleHomeRoute(user.role)}
+                to={workspace.to}
                 onClick={() => setMobileOpen(false)}
                 className={mobileNavLinkClass}
               >
-                {user.role === 'organizer'
-                  ? 'Organizer Workspace'
-                  : 'Door Staff Console'}
+                {workspace.label}
               </NavLink>
             ) : null}
           </nav>
@@ -146,7 +147,7 @@ export function EventsNavbar() {
                 <div className="flex items-center gap-2 text-sm">
                   <span className="font-medium text-ink">{user.username}</span>
                   <span className="rounded-full bg-surface-low px-2 py-0.5 text-xs text-ink-muted">
-                    {ROLE_LABELS[user.role] ?? user.role}
+                    {ROLE_LABELS[user.role]}
                   </span>
                 </div>
                 <button

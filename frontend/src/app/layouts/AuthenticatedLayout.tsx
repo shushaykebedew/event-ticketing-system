@@ -20,7 +20,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Dropdown, type DropdownItem } from '../../components/ui/Dropdown';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import type { UserRole } from '../../features/auth/types';
-import { getRoleHomeRoute } from '../../features/auth/utils/roles';
+import { getRoleHomeRoute, ROLE_LABELS } from '../../features/auth/utils/roles';
 
 interface NavItem {
   label: string;
@@ -28,12 +28,6 @@ interface NavItem {
   icon: LucideIcon;
   end?: boolean;
 }
-
-const ROLE_LABELS: Record<UserRole, string> = {
-  attendee: 'Attendee',
-  organizer: 'Organizer',
-  door_staff: 'Door Staff',
-};
 
 const ROLE_NAV_ITEMS: Record<UserRole, readonly NavItem[]> = {
   attendee: [

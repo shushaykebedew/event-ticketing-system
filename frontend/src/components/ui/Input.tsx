@@ -1,13 +1,15 @@
-import { forwardRef, type InputHTMLAttributes } from 'react';
+import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   hint?: string;
+  /** Control shown inside the right edge of the field. */
+  trailing?: ReactNode;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { label, error, hint, id, className = '', ...props },
+  { label, error, hint, trailing, id, className = '', ...props },
   ref,
 ) {
   const inputId = id ?? props.name;
@@ -22,6 +24,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           {label}
         </label>
       ) : null}
+      <div className="relative flex items-center">
       <input
         ref={ref}
         id={inputId}
@@ -29,9 +32,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         className={`w-full px-3.5 py-2.5 rounded-lg border bg-surface-card text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-1 disabled:bg-surface-low disabled:cursor-not-allowed ${error
           ? 'border-[#B91C1C] focus:border-[#B91C1C] focus:ring-[#B91C1C]'
           : 'border-outline-variant focus:border-brand focus:ring-brand'
-          } ${className}`}
+          } ${trailing ? 'pr-10' : ''} ${className}`}
         {...props}
       />
+        {trailing ? <div className="absolute right-3">{trailing}</div> : null}
+      </div>
       {error ? (
         <p className="text-[13px] text-[#B91C1C]">{error}</p>
       ) : hint ? (

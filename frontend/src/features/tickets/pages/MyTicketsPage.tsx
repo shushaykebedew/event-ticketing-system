@@ -7,13 +7,18 @@ import { Card, CardContent } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { ErrorState } from '../../../components/ui/ErrorState';
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { Pagination } from '../../../components/ui/Pagination';
 import { Skeleton } from '../../../components/ui/Skeleton';
+import { usePageState } from '../../../hooks/usePageState';
 import { formatEventShortDateTime } from '../../events/utils/formatters';
 import { useMyTickets } from '../hooks/useMyTickets';
 
 export function MyTicketsPage() {
   const navigate = useNavigate();
-  const { data: tickets, isLoading, isError, error, refetch } = useMyTickets();
+  const [page, setPage] = usePageState();
+  const { data, isLoading, isError, error, refetch } = useMyTickets(page);
+  const tickets = data?.results;
+  const total = data?.count ?? 0;
 
   return (
     <div className="space-y-6">
@@ -21,9 +26,9 @@ export function MyTicketsPage() {
         title="My Tickets"
         description="Access your issued event passes and QR admission codes."
         actions={
-          tickets && tickets.length > 0 ? (
+          total > 0 ? (
             <Badge variant="brand">
-              {tickets.length} {tickets.length === 1 ? 'Ticket' : 'Tickets'}
+              {total} {total === 1 ? 'Ticket' : 'Tickets'}
             </Badge>
           ) : null
         }
@@ -111,6 +116,8 @@ export function MyTicketsPage() {
           ))}
         </div>
       )}
+
+      <Pagination page={page} count={total} onChange={setPage} />
     </div>
   );
 }

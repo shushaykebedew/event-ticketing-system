@@ -21,3 +21,15 @@ export interface AuthTokenStore {
 }
 
 export type TokenRefreshHandler = () => Promise<string | null>;
+
+export interface Page<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export interface PageParams {
+  page?: number;
+  page_size?: number;
+}

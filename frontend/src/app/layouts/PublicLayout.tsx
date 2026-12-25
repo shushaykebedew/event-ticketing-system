@@ -7,10 +7,19 @@ export function PublicLayout() {
   return (
     <div className="min-h-screen bg-surface text-ink antialiased flex flex-col">
       <EventsNavbar />
-      <div className="flex-1 flex flex-col">
+      <main className="flex-1 flex flex-col">
         <Outlet />
-      </div>
+      </main>
       <EventsFooter />
+    </div>
+  );
+}
+
+/** Centers pages that, unlike the landing page, have no full-width sections. */
+export function PublicContainer() {
+  return (
+    <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-10">
+      <Outlet />
     </div>
   );
 }

@@ -1,13 +1,18 @@
-import { AlertCircle, ArrowUpDown, CalendarX2, RefreshCw, Search, X } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ArrowUpDown, CalendarX2, Search, X } from 'lucide-react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import { Button } from '../../../components/ui/Button';
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { ErrorState } from '../../../components/ui/ErrorState';
+import { Pagination } from '../../../components/ui/Pagination';
 import { Select, type SelectOption } from '../../../components/ui/Select';
 import { EventCard } from '../components/EventCard';
 import { EventCardSkeleton } from '../components/EventCardSkeleton';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
+import { usePageState } from '../../../hooks/usePageState';
 import { usePublishedEvents } from '../hooks/usePublishedEvents';
-
-type SortOption = 'soonest' | 'newest' | 'price_asc' | 'price_desc';
+import type { EventSort } from '../types';
 
 const SORT_OPTIONS: readonly SelectOption[] = [
   { value: 'soonest', label: 'Sort: Upcoming soonest' },
@@ -19,52 +24,15 @@ const SORT_OPTIONS: readonly SelectOption[] = [
 export function BrowseEventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get('q') ?? '';
-  const [sortBy, setSortBy] = useState<SortOption>('soonest');
-  const { data: events, isLoading, isError, error, refetch } =
-    usePublishedEvents();
-
-  const filteredAndSortedEvents = useMemo(() => {
-    if (!events) {
-      return [];
-    }
-
-    const normalized = query.trim().toLowerCase();
-    const filtered = normalized
-      ? events.filter((event) => {
-          return (
-            event.title.toLowerCase().includes(normalized) ||
-            event.venue_name.toLowerCase().includes(normalized) ||
-            event.venue_address.toLowerCase().includes(normalized) ||
-            event.description.toLowerCase().includes(normalized)
-          );
-        })
-      : [...events];
-
-    filtered.sort((a, b) => {
-      if (sortBy === 'soonest') {
-        return (
-          new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime()
-        );
-      }
-      if (sortBy === 'price_asc') {
-        return (
-          Number.parseFloat(a.ticket_price) -
-          Number.parseFloat(b.ticket_price)
-        );
-      }
-      if (sortBy === 'price_desc') {
-        return (
-          Number.parseFloat(b.ticket_price) -
-          Number.parseFloat(a.ticket_price)
-        );
-      }
-      return (
-        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      );
-    });
-
-    return filtered;
-  }, [events, query, sortBy]);
+  const [sortBy, setSortBy] = useState<EventSort>('soonest');
+  const search = useDebouncedValue(query.trim());
+  const [page, setPage] = usePageState(`${search}|${sortBy}`);
+  const { data, isLoading, isError, error, refetch } = usePublishedEvents({
+    page,
+    search: search || undefined,
+    sort: sortBy,
+  });
+  const events = data?.results ?? [];
 
   function handleQueryChange(nextValue: string) {
     if (nextValue.trim()) {
@@ -75,7 +43,7 @@ export function BrowseEventsPage() {
   }
 
   return (
-    <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10">
+    <>
       <div className="flex flex-col gap-2 mb-8">
         <h1 className="text-3xl font-bold tracking-tight text-ink">
           Browse Published Events
@@ -120,7 +88,7 @@ export function BrowseEventsPage() {
             value={sortBy}
             options={SORT_OPTIONS}
             leftIcon={<ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />}
-            onChange={(nextValue) => setSortBy(nextValue as SortOption)}
+            onChange={(nextValue) => setSortBy(nextValue as EventSort)}
             className="w-full sm:w-56"
           />
         </div>
@@ -133,61 +101,45 @@ export function BrowseEventsPage() {
           ))}
         </div>
       ) : isError ? (
-        <div
-          role="alert"
-          className="rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] p-6 text-[#7F1D1D] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        >
-          <div className="flex items-start gap-3">
-            <AlertCircle
-              className="w-5 h-5 mt-0.5 shrink-0"
-              aria-hidden="true"
-            />
-            <div>
-              <h2 className="text-sm font-semibold">
-                Failed to load published events
-              </h2>
-              <p className="text-sm mt-0.5">{error.message}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-medium text-[#7F1D1D] border border-[#FCA5A5] hover:bg-rose-50 cursor-pointer shrink-0"
-          >
-            <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Retry</span>
-          </button>
-        </div>
-      ) : filteredAndSortedEvents.length === 0 ? (
-        <div className="rounded-xl border border-outline-variant bg-surface-card p-12 text-center flex flex-col items-center gap-3">
-          <CalendarX2 className="w-8 h-8 text-ink-muted" aria-hidden="true" />
-          <h2 className="text-lg font-semibold text-ink">
-            {query.trim()
+        <ErrorState
+          title="Failed to load published events"
+          message={error.message}
+          onRetry={() => void refetch()}
+        />
+      ) : events.length === 0 ? (
+        <EmptyState
+          icon={<CalendarX2 className="w-5 h-5" aria-hidden="true" />}
+          title={
+            query.trim()
               ? 'No matching events found'
-              : 'No published events available'}
-          </h2>
-          <p className="text-sm text-ink-muted max-w-md">
-            {query.trim()
+              : 'No published events available'
+          }
+          description={
+            query.trim()
               ? 'Try a different keyword or clear your search filter to see all published events.'
-              : 'There are no published events right now. Please check back later.'}
-          </p>
-          {query.trim() ? (
-            <button
-              type="button"
-              onClick={() => handleQueryChange('')}
-              className="mt-2 rounded-lg bg-brand px-4 py-2 text-xs font-medium text-white hover:bg-brand-hover cursor-pointer"
-            >
-              Show all events
-            </button>
-          ) : null}
-        </div>
+              : 'There are no published events right now. Please check back later.'
+          }
+          action={
+            query.trim() ? (
+              <Button size="sm" onClick={() => handleQueryChange('')}>
+                Show all events
+              </Button>
+            ) : undefined
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredAndSortedEvents.map((event) => (
+          {events.map((event) => (
             <EventCard key={event.id} event={event} />
           ))}
         </div>
       )}
-    </main>
+
+      {data ? (
+        <div className="mt-6">
+          <Pagination page={page} count={data.count} onChange={setPage} />
+        </div>
+      ) : null}
+    </>
   );
 }

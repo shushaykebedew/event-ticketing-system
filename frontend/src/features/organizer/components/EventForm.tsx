@@ -6,7 +6,7 @@ import { Button } from '../../../components/ui/Button';
 import { Input } from '../../../components/ui/Input';
 import { Textarea } from '../../../components/ui/Textarea';
 import { Toast } from '../../../components/ui/Toast';
-import { ApiClientError } from '../../../lib/api/errors';
+import { applyServerErrors } from '../../../lib/formErrors';
 import type { PublicEvent } from '../../events/types';
 import {
   eventFormSchema,
@@ -16,7 +16,7 @@ import {
 } from '../schemas/eventSchemas';
 import type { EventWritePayload } from '../types';
 
-const EVENT_FIELDS: ReadonlyArray<keyof EventFormValues> = [
+const EVENT_FIELDS = [
   'title',
   'slug',
   'description',
@@ -27,11 +27,7 @@ const EVENT_FIELDS: ReadonlyArray<keyof EventFormValues> = [
   'ticket_price',
   'currency',
   'ticket_quantity',
-];
-
-function isEventField(field: string): field is keyof EventFormValues {
-  return (EVENT_FIELDS as readonly string[]).includes(field);
-}
+] as const;
 
 interface EventFormProps {
   initialEvent?: PublicEvent;
@@ -96,23 +92,14 @@ export function EventForm({
     try {
       await onSubmitPayload(payload);
     } catch (error) {
-      if (error instanceof ApiClientError) {
-        let mappedField = false;
-        if (error.fieldErrors) {
-          for (const [field, messages] of Object.entries(error.fieldErrors)) {
-            if (isEventField(field)) {
-              setError(field, { message: messages.join(' ') });
-              mappedField = true;
-            }
-          }
-        }
-        if (!mappedField || error.detail) {
-          setFormError(error.detail ?? error.message);
-        }
-        return;
-      }
-
-      setFormError('Unable to save event. Please try again.');
+      setFormError(
+        applyServerErrors(
+          error,
+          EVENT_FIELDS,
+          setError,
+          'Unable to save event. Please try again.',
+        ),
+      );
     }
   }
 

@@ -1,22 +1,27 @@
-import { Ban, Calendar, Eye, PlusCircle, Send, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { Ban, Calendar, Eye, PlusCircle, Send, Trash2, Users } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
+import { RowAction } from '../../../components/ui/RowAction';
+import { TableSkeleton } from '../../../components/ui/TableSkeleton';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { ErrorState } from '../../../components/ui/ErrorState';
-import { Modal } from '../../../components/ui/Modal';
 import { PageHeader } from '../../../components/ui/PageHeader';
-import { Skeleton } from '../../../components/ui/Skeleton';
-import { Toast } from '../../../components/ui/Toast';
+import { Pagination } from '../../../components/ui/Pagination';
+import { Toast, type Feedback } from '../../../components/ui/Toast';
+import { usePageState } from '../../../hooks/usePageState';
 import { useAuth } from '../../auth/hooks/useAuth';
+import { EventStatusBadge } from '../../events/components/EventStatusBadge';
 import type { EventStatus } from '../../events/types';
 import {
   formatEventDate,
   formatTicketPrice,
 } from '../../events/utils/formatters';
+import { DoorStaffModal } from '../components/DoorStaffModal';
+import { EventDetailsModal } from '../components/EventDetailsModal';
 import {
   useCancelEvent,
   useDeleteEvent,
@@ -25,114 +30,32 @@ import {
 } from '../hooks/useOrganizerEvents';
 import type { OrganizerEvent } from '../types';
 
-const STATUS_BADGE: Record<EventStatus, BadgeVariant> = {
-  published: 'success',
-  draft: 'warning',
-  cancelled: 'danger',
-};
-
 type StatusFilter = 'all' | EventStatus;
 
 export function OrganizerEventsPage() {
   const { user } = useAuth();
   const isSystemAdmin = Boolean(user?.is_staff);
   const navigate = useNavigate();
-  const { data: events, isLoading, isError, error, refetch } = useMyEvents();
   const publishEvent = usePublishEvent();
   const cancelEvent = useCancelEvent();
   const deleteEvent = useDeleteEvent();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [page, setPage] = usePageState(statusFilter);
+  const { data, isLoading, isError, error, refetch } = useMyEvents({
+    page,
+    status: statusFilter === 'all' ? undefined : statusFilter,
+  });
+  const events = data?.results ?? [];
+
   const [viewTarget, setViewTarget] = useState<OrganizerEvent | null>(null);
+  const [staffTarget, setStaffTarget] = useState<OrganizerEvent | null>(null);
   const [publishTarget, setPublishTarget] = useState<OrganizerEvent | null>(
     null,
   );
   const [cancelTarget, setCancelTarget] = useState<OrganizerEvent | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<OrganizerEvent | null>(null);
-  const [feedback, setFeedback] = useState<{
-    variant: 'success' | 'danger';
-    message: string;
-  } | null>(null);
-
-  const filteredEvents = useMemo(() => {
-    if (!events) {
-      return [];
-    }
-    if (statusFilter === 'all') {
-      return events;
-    }
-    return events.filter((event) => event.status === statusFilter);
-  }, [events, statusFilter]);
-
-  async function handleConfirmPublish() {
-    if (!publishTarget || publishEvent.isPending) {
-      return;
-    }
-
-    setFeedback(null);
-    try {
-      const published = await publishEvent.mutateAsync(publishTarget.slug);
-      setPublishTarget(null);
-      setFeedback({
-        variant: 'success',
-        message: `"${published.title}" is now published and visible to attendees.`,
-      });
-    } catch (err) {
-      setPublishTarget(null);
-      setFeedback({
-        variant: 'danger',
-        message:
-          err instanceof Error ? err.message : 'Unable to publish event.',
-      });
-    }
-  }
-
-  async function handleConfirmCancel() {
-    if (!cancelTarget || cancelEvent.isPending) {
-      return;
-    }
-
-    setFeedback(null);
-    try {
-      const cancelled = await cancelEvent.mutateAsync(cancelTarget.slug);
-      setCancelTarget(null);
-      setFeedback({
-        variant: 'success',
-        message: `"${cancelled.title}" has been cancelled.`,
-      });
-    } catch (err) {
-      setCancelTarget(null);
-      setFeedback({
-        variant: 'danger',
-        message:
-          err instanceof Error ? err.message : 'Unable to cancel event.',
-      });
-    }
-  }
-
-  async function handleConfirmDelete() {
-    if (!deleteTarget || deleteEvent.isPending) {
-      return;
-    }
-
-    setFeedback(null);
-    try {
-      await deleteEvent.mutateAsync(deleteTarget.slug);
-      const title = deleteTarget.title;
-      setDeleteTarget(null);
-      setFeedback({
-        variant: 'success',
-        message: `Deleted event "${title}".`,
-      });
-    } catch (err) {
-      setDeleteTarget(null);
-      setFeedback({
-        variant: 'danger',
-        message:
-          err instanceof Error ? err.message : 'Unable to delete event.',
-      });
-    }
-  }
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   return (
     <div className="space-y-6">
@@ -184,20 +107,14 @@ export function OrganizerEventsPage() {
       </div>
 
       {isLoading ? (
-        <Card>
-          <CardContent className="space-y-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-12 w-full" />
-            ))}
-          </CardContent>
-        </Card>
+        <TableSkeleton />
       ) : isError ? (
         <ErrorState
           title="Unable to load your events"
           message={error.message}
           onRetry={() => void refetch()}
         />
-      ) : filteredEvents.length === 0 ? (
+      ) : events.length === 0 ? (
         <Card>
           <CardContent>
             <EmptyState
@@ -236,7 +153,7 @@ export function OrganizerEventsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-outline-variant">
-                {filteredEvents.map((event) => (
+                {events.map((event) => (
                   <tr key={event.id} className="hover:bg-surface-low/50">
                     <td className="px-6 py-4 font-medium text-ink">
                       <div>{event.title}</div>
@@ -251,9 +168,7 @@ export function OrganizerEventsPage() {
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <Badge variant={STATUS_BADGE[event.status]}>
-                        <span className="capitalize">{event.status}</span>
-                      </Badge>
+                      <EventStatusBadge status={event.status} />
                     </td>
                     <td className="px-6 py-4 text-ink tabular-nums">
                       {formatTicketPrice(event.ticket_price, event.currency)}
@@ -266,23 +181,25 @@ export function OrganizerEventsPage() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <div className="inline-flex flex-wrap items-center justify-end gap-3">
-                        <button
-                          type="button"
+                        <RowAction
+                          icon={Eye}
+                          label="View"
                           onClick={() => setViewTarget(event)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink hover:underline cursor-pointer"
-                        >
-                          <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                          <span>View</span>
-                        </button>
+                        />
                         {event.status === 'draft' ? (
-                          <button
-                            type="button"
+                          <RowAction
+                            icon={Send}
+                            label="Publish"
+                            tone="success"
                             onClick={() => setPublishTarget(event)}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-[#15803D] hover:underline cursor-pointer"
-                          >
-                            <Send className="w-3 h-3" aria-hidden="true" />
-                            <span>Publish</span>
-                          </button>
+                          />
+                        ) : null}
+                        {event.status !== 'cancelled' ? (
+                          <RowAction
+                            icon={Users}
+                            label="Staff"
+                            onClick={() => setStaffTarget(event)}
+                          />
                         ) : null}
                         <Link
                           to={`/organizer/events/${event.slug}/tickets`}
@@ -298,24 +215,20 @@ export function OrganizerEventsPage() {
                             >
                               Edit
                             </Link>
-                            <button
-                              type="button"
+                            <RowAction
+                              icon={Ban}
+                              label="Cancel"
+                              tone="warning"
                               onClick={() => setCancelTarget(event)}
-                              className="inline-flex items-center gap-1 text-xs font-medium text-[#B45309] hover:underline cursor-pointer"
-                            >
-                              <Ban className="w-3 h-3" aria-hidden="true" />
-                              <span>Cancel</span>
-                            </button>
+                            />
                           </>
                         ) : null}
-                        <button
-                          type="button"
+                        <RowAction
+                          icon={Trash2}
+                          label="Delete"
+                          tone="danger"
                           onClick={() => setDeleteTarget(event)}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-[#B91C1C] hover:underline cursor-pointer"
-                        >
-                          <Trash2 className="w-3 h-3" aria-hidden="true" />
-                          <span>Delete</span>
-                        </button>
+                        />
                       </div>
                     </td>
                   </tr>
@@ -326,196 +239,63 @@ export function OrganizerEventsPage() {
         </Card>
       )}
 
-      <Modal
-        isOpen={Boolean(viewTarget)}
-        onClose={() => setViewTarget(null)}
-        title={viewTarget ? viewTarget.title : 'Event Details'}
-        description={viewTarget ? `Slug: /${viewTarget.slug}` : undefined}
-      >
-        {viewTarget ? (
-          <div className="space-y-4 text-sm">
-            <dl className="grid grid-cols-2 gap-3 rounded-lg bg-surface-low p-4 border border-outline-variant">
-              <div>
-                <dt className="text-xs text-ink-muted">Status</dt>
-                <dd className="mt-1">
-                  <Badge variant={STATUS_BADGE[viewTarget.status]}>
-                    <span className="capitalize">{viewTarget.status}</span>
-                  </Badge>
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-ink-muted">Organizer</dt>
-                <dd className="font-medium text-ink">
-                  {viewTarget.organizer_username}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-ink-muted">Venue</dt>
-                <dd className="font-medium text-ink">{viewTarget.venue_name}</dd>
-              </div>
-              <div>
-                <dt className="text-xs text-ink-muted">Address</dt>
-                <dd className="font-medium text-ink">
-                  {viewTarget.venue_address}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-ink-muted">Starts</dt>
-                <dd className="font-medium text-ink tabular-nums">
-                  {formatEventDate(viewTarget.starts_at)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-ink-muted">Ends</dt>
-                <dd className="font-medium text-ink tabular-nums">
-                  {formatEventDate(viewTarget.ends_at)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-ink-muted">Ticket Price</dt>
-                <dd className="font-medium text-ink tabular-nums">
-                  {formatTicketPrice(
-                    viewTarget.ticket_price,
-                    viewTarget.currency,
-                  )}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs text-ink-muted">
-                  Sold / Capacity / Checked In
-                </dt>
-                <dd className="font-medium text-ink tabular-nums">
-                  {viewTarget.tickets_sold} / {viewTarget.ticket_quantity} (
-                  {viewTarget.checked_in_count} checked in)
-                </dd>
-              </div>
-              <div className="col-span-2">
-                <dt className="text-xs text-ink-muted">Description</dt>
-                <dd className="mt-1 text-ink whitespace-pre-line">
-                  {viewTarget.description}
-                </dd>
-              </div>
-            </dl>
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="outline" onClick={() => setViewTarget(null)}>
-                Close
-              </Button>
-              {viewTarget.status === 'published' ? (
-                <Button
-                  variant="outline"
-                  onClick={() => navigate(`/events/${viewTarget.slug}`)}
-                >
-                  Public Page
-                </Button>
-              ) : null}
-              {viewTarget.status !== 'cancelled' ? (
-                <Button
-                  onClick={() =>
-                    navigate(`/organizer/events/${viewTarget.slug}/edit`)
-                  }
-                >
-                  Edit Event
-                </Button>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-      </Modal>
+      <Pagination page={page} count={data?.count ?? 0} onChange={setPage} />
 
-      <Modal
-        isOpen={Boolean(publishTarget)}
-        onClose={() => {
-          if (!publishEvent.isPending) {
-            setPublishTarget(null);
-          }
-        }}
-        title="Publish event?"
-        description={
-          publishTarget
-            ? `Publishing "${publishTarget.title}" will make it visible on public discovery pages and open for ticket purchases.`
-            : undefined
-        }
-      >
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            disabled={publishEvent.isPending}
-            onClick={() => setPublishTarget(null)}
-          >
-            Cancel
-          </Button>
-          <Button
-            isLoading={publishEvent.isPending}
-            onClick={() => void handleConfirmPublish()}
-          >
-            Confirm Publish
-          </Button>
-        </div>
-      </Modal>
+      {viewTarget ? (
+        <EventDetailsModal
+          event={viewTarget}
+          onClose={() => setViewTarget(null)}
+        />
+      ) : null}
 
-      <Modal
-        isOpen={Boolean(cancelTarget)}
-        onClose={() => {
-          if (!cancelEvent.isPending) {
-            setCancelTarget(null);
-          }
-        }}
-        title="Cancel event?"
-        description={
-          cancelTarget
-            ? `Cancelling "${cancelTarget.title}" removes it from public discovery and disables further editing or ticket purchases.`
-            : undefined
-        }
-      >
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            disabled={cancelEvent.isPending}
-            onClick={() => setCancelTarget(null)}
-          >
-            Keep Event
-          </Button>
-          <Button
-            variant="danger"
-            isLoading={cancelEvent.isPending}
-            onClick={() => void handleConfirmCancel()}
-          >
-            Confirm Cancel
-          </Button>
-        </div>
-      </Modal>
+      {staffTarget ? (
+        <DoorStaffModal
+          event={staffTarget}
+          onClose={() => setStaffTarget(null)}
+          onSaved={(message) => {
+            setStaffTarget(null);
+            setFeedback({ variant: 'success', message });
+          }}
+        />
+      ) : null}
 
-      <Modal
-        isOpen={Boolean(deleteTarget)}
-        onClose={() => {
-          if (!deleteEvent.isPending) {
-            setDeleteTarget(null);
-          }
-        }}
-        title="Delete event?"
-        description={
-          deleteTarget
-            ? `Are you sure you want to permanently delete "${deleteTarget.title}"? Events with existing purchases or issued tickets cannot be deleted.`
-            : undefined
-        }
-      >
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            disabled={deleteEvent.isPending}
-            onClick={() => setDeleteTarget(null)}
-          >
-            Cancel
-          </Button>
-          <Button
-            variant="danger"
-            isLoading={deleteEvent.isPending}
-            onClick={() => void handleConfirmDelete()}
-          >
-            Delete Event
-          </Button>
-        </div>
-      </Modal>
+      {publishTarget ? (
+        <ConfirmDialog
+          title="Publish event?"
+          description={`Publishing "${publishTarget.title}" will make it visible on public discovery pages and open for ticket purchases.`}
+          confirmLabel="Confirm Publish"
+          confirmVariant="primary"
+          successMessage={`"${publishTarget.title}" is now published and visible to attendees.`}
+          onConfirm={() => publishEvent.mutateAsync(publishTarget.slug)}
+          onClose={() => setPublishTarget(null)}
+          onResult={setFeedback}
+        />
+      ) : null}
+
+      {cancelTarget ? (
+        <ConfirmDialog
+          title="Cancel event?"
+          description={`Cancelling "${cancelTarget.title}" removes it from public discovery and disables further editing or ticket purchases.`}
+          confirmLabel="Confirm Cancel"
+          cancelLabel="Keep Event"
+          successMessage={`"${cancelTarget.title}" has been cancelled.`}
+          onConfirm={() => cancelEvent.mutateAsync(cancelTarget.slug)}
+          onClose={() => setCancelTarget(null)}
+          onResult={setFeedback}
+        />
+      ) : null}
+
+      {deleteTarget ? (
+        <ConfirmDialog
+          title="Delete event?"
+          description={`Are you sure you want to permanently delete "${deleteTarget.title}"? Events with existing purchases or issued tickets cannot be deleted.`}
+          confirmLabel="Delete Event"
+          successMessage={`Deleted event "${deleteTarget.title}".`}
+          onConfirm={() => deleteEvent.mutateAsync(deleteTarget.slug)}
+          onClose={() => setDeleteTarget(null)}
+          onResult={setFeedback}
+        />
+      ) : null}
     </div>
   );
 }

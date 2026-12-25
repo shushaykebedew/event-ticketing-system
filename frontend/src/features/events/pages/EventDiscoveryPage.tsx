@@ -1,8 +1,6 @@
 import {
-  AlertCircle,
   ArrowRight,
   Calendar,
-  RefreshCw,
   Search,
   ShieldCheck,
   Ticket,
@@ -10,6 +8,8 @@ import {
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { EmptyState } from '../../../components/ui/EmptyState';
+import { ErrorState } from '../../../components/ui/ErrorState';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { getRoleHomeRoute } from '../../auth/utils/roles';
 import { EventCard } from '../components/EventCard';
@@ -24,11 +24,14 @@ export function EventDiscoveryPage() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
-  const { data: events, isLoading, isError, error, refetch } =
-    usePublishedEvents();
+  // The featured event plus six more.
+  const { data, isLoading, isError, error, refetch } = usePublishedEvents({
+    page_size: 7,
+  });
+  const events = data?.results;
 
   const featuredEvent = events && events.length > 0 ? events[0] : null;
-  const upcomingEvents = events ? events.slice(1, 7) : [];
+  const upcomingEvents = events ? events.slice(1) : [];
 
   function handleSearchSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -41,7 +44,7 @@ export function EventDiscoveryPage() {
   }
 
   return (
-    <main className="flex-1">
+    <>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-10 sm:pt-14 sm:pb-12">
         <div className="max-w-3xl flex flex-col gap-5">
           <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-ink text-balance leading-[1.12]">
@@ -115,44 +118,19 @@ export function EventDiscoveryPage() {
         </section>
       ) : isError ? (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
-          <div
-            role="alert"
-            className="rounded-xl border border-[#FCA5A5] bg-[#FEE2E2] p-6 text-[#7F1D1D] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-          >
-            <div className="flex items-start gap-3">
-              <AlertCircle
-                className="w-5 h-5 mt-0.5 shrink-0"
-                aria-hidden="true"
-              />
-              <div>
-                <h2 className="text-sm font-semibold">
-                  Unable to load events
-                </h2>
-                <p className="text-sm mt-0.5">{error.message}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-xs font-medium text-[#7F1D1D] border border-[#FCA5A5] hover:bg-rose-50 cursor-pointer shrink-0"
-            >
-              <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Retry</span>
-            </button>
-          </div>
+          <ErrorState
+            title="Unable to load events"
+            message={error.message}
+            onRetry={() => void refetch()}
+          />
         </section>
       ) : !featuredEvent ? (
         <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
-          <div className="rounded-xl border border-outline-variant bg-surface-card p-10 text-center flex flex-col items-center gap-3">
-            <Calendar className="w-8 h-8 text-ink-muted" aria-hidden="true" />
-            <h2 className="text-lg font-semibold text-ink">
-              No published events yet
-            </h2>
-            <p className="text-sm text-ink-muted max-w-md">
-              Check back soon for upcoming concerts, conferences, and live
-              gatherings.
-            </p>
-          </div>
+          <EmptyState
+            icon={<Calendar className="w-5 h-5" aria-hidden="true" />}
+            title="No published events yet"
+            description="Check back soon for upcoming concerts, conferences, and live gatherings."
+          />
         </section>
       ) : (
         <>
@@ -233,7 +211,7 @@ export function EventDiscoveryPage() {
                 to="/events"
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline"
               >
-                <span>Browse all events ({events?.length ?? 0})</span>
+                <span>Browse all events ({data?.count ?? 0})</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
@@ -308,6 +286,6 @@ export function EventDiscoveryPage() {
           </div>
         </div>
       </section>
-    </main>
+    </>
   );
 }

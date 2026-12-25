@@ -1,30 +1,24 @@
-import { ArrowLeft, Send, Users, XCircle } from 'lucide-react';
+import { Send, Users, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
+import { BackLink } from '../../../components/ui/BackLink';
 import { Button } from '../../../components/ui/Button';
 import { Card, CardContent } from '../../../components/ui/Card';
 import { ErrorState } from '../../../components/ui/ErrorState';
-import { Modal } from '../../../components/ui/Modal';
+import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Skeleton } from '../../../components/ui/Skeleton';
-import { Toast } from '../../../components/ui/Toast';
-import type { EventStatus } from '../../events/types';
+import { Toast, type Feedback } from '../../../components/ui/Toast';
+import { EventStatusBadge } from '../../events/components/EventStatusBadge';
+import { useEventDetail } from '../../events/hooks/useEventDetail';
 import { EventForm } from '../components/EventForm';
 import {
   useCancelEvent,
-  useOrganizerEvent,
   usePublishEvent,
   useUpdateEvent,
 } from '../hooks/useOrganizerEvents';
 import type { EventWritePayload } from '../types';
-
-const STATUS_BADGE: Record<EventStatus, BadgeVariant> = {
-  published: 'success',
-  draft: 'warning',
-  cancelled: 'danger',
-};
 
 interface EditLocationState {
   created?: boolean;
@@ -37,17 +31,14 @@ export function EditEventPage() {
   const state = location.state as EditLocationState | null;
 
   const { data: event, isLoading, isError, error, refetch } =
-    useOrganizerEvent(slug);
+    useEventDetail(slug);
   const updateEvent = useUpdateEvent();
   const publishEvent = usePublishEvent();
   const cancelEvent = useCancelEvent();
 
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
-  const [feedback, setFeedback] = useState<{
-    variant: 'success' | 'danger';
-    message: string;
-  } | null>(
+  const [feedback, setFeedback] = useState<Feedback | null>(
     state?.created
       ? {
           variant: 'success',
@@ -78,63 +69,9 @@ export function EditEventPage() {
     }
   }
 
-  async function handlePublish() {
-    if (!event || publishEvent.isPending) {
-      return;
-    }
-
-    setFeedback(null);
-    try {
-      const published = await publishEvent.mutateAsync(event.slug);
-      setPublishModalOpen(false);
-      setFeedback({
-        variant: 'success',
-        message: `"${published.title}" is now published and visible to attendees.`,
-      });
-    } catch (err) {
-      setPublishModalOpen(false);
-      setFeedback({
-        variant: 'danger',
-        message:
-          err instanceof Error ? err.message : 'Unable to publish event.',
-      });
-    }
-  }
-
-  async function handleCancel() {
-    if (!event || cancelEvent.isPending) {
-      return;
-    }
-
-    setFeedback(null);
-    try {
-      const cancelled = await cancelEvent.mutateAsync(event.slug);
-      setCancelModalOpen(false);
-      setFeedback({
-        variant: 'success',
-        message: `"${cancelled.title}" has been cancelled.`,
-      });
-    } catch (err) {
-      setCancelModalOpen(false);
-      setFeedback({
-        variant: 'danger',
-        message:
-          err instanceof Error ? err.message : 'Unable to cancel event.',
-      });
-    }
-  }
-
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          to="/organizer/events"
-          className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to My Events</span>
-        </Link>
-      </div>
+      <BackLink to="/organizer/events" label="Back to My Events" />
 
       {isLoading ? (
         <Card>
@@ -155,10 +92,8 @@ export function EditEventPage() {
             title={event.title}
             description={`Slug: /${event.slug}`}
             actions={
-              <div className="flex items-center gap-3">
-                <Badge variant={STATUS_BADGE[event.status]}>
-                  <span className="capitalize">{event.status}</span>
-                </Badge>
+              <div className="flex flex-wrap items-center gap-3">
+                <EventStatusBadge status={event.status} />
                 {event.status === 'draft' ? (
                   <Button
                     size="sm"
@@ -231,60 +166,31 @@ export function EditEventPage() {
             </CardContent>
           </Card>
 
-          <Modal
-            isOpen={publishModalOpen}
-            onClose={() => {
-              if (!publishEvent.isPending) {
-                setPublishModalOpen(false);
-              }
-            }}
-            title="Publish event?"
-            description={`Publishing "${event.title}" will make it visible on public discovery pages and open for ticket purchases.`}
-          >
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                disabled={publishEvent.isPending}
-                onClick={() => setPublishModalOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                isLoading={publishEvent.isPending}
-                onClick={() => void handlePublish()}
-              >
-                Confirm Publish
-              </Button>
-            </div>
-          </Modal>
+          {publishModalOpen ? (
+            <ConfirmDialog
+              title="Publish event?"
+              description={`Publishing "${event.title}" will make it visible on public discovery pages and open for ticket purchases.`}
+              confirmLabel="Confirm Publish"
+              confirmVariant="primary"
+              successMessage={`"${event.title}" is now published and visible to attendees.`}
+              onConfirm={() => publishEvent.mutateAsync(event.slug)}
+              onClose={() => setPublishModalOpen(false)}
+              onResult={setFeedback}
+            />
+          ) : null}
 
-          <Modal
-            isOpen={cancelModalOpen}
-            onClose={() => {
-              if (!cancelEvent.isPending) {
-                setCancelModalOpen(false);
-              }
-            }}
-            title="Cancel this event?"
-            description={`Cancelling "${event.title}" will remove it from public discovery and prevent any further edits or ticket purchases.`}
-          >
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                disabled={cancelEvent.isPending}
-                onClick={() => setCancelModalOpen(false)}
-              >
-                Keep Event
-              </Button>
-              <Button
-                variant="danger"
-                isLoading={cancelEvent.isPending}
-                onClick={() => void handleCancel()}
-              >
-                Confirm Cancel
-              </Button>
-            </div>
-          </Modal>
+          {cancelModalOpen ? (
+            <ConfirmDialog
+              title="Cancel this event?"
+              description={`Cancelling "${event.title}" will remove it from public discovery and prevent any further edits or ticket purchases.`}
+              confirmLabel="Confirm Cancel"
+              cancelLabel="Keep Event"
+              successMessage={`"${event.title}" has been cancelled.`}
+              onConfirm={() => cancelEvent.mutateAsync(event.slug)}
+              onClose={() => setCancelModalOpen(false)}
+              onResult={setFeedback}
+            />
+          ) : null}
         </>
       ) : null}
     </div>

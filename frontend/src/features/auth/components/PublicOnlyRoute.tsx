@@ -1,25 +1,31 @@
-import { Loader2 } from 'lucide-react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
+import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
-import { getRoleHomeRoute } from '../utils/roles';
+import type { AuthLocationState } from '../types';
+import { getRoleHomeRoute, isPathAllowedForRole } from '../utils/roles';
 
+/**
+ * Keeps signed-in users off the sign-in pages.
+ *
+ * This is also what moves someone on after they sign in: back to the page that
+ * asked them to, when their role may see it, otherwise to their workspace.
+ */
 export function PublicOnlyRoute() {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="flex items-center gap-2 text-sm text-slate-600">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          <span>Loading...</span>
-        </div>
-      </div>
-    );
+    return <LoadingSpinner className="min-h-[60vh]" />;
   }
 
-  if (isAuthenticated && user) {
-    return <Navigate to={getRoleHomeRoute(user.role)} replace />;
+  if (user) {
+    const from = (location.state as AuthLocationState | null)?.from;
+    const target =
+      from && isPathAllowedForRole(from.pathname, user.role)
+        ? `${from.pathname}${from.search}${from.hash}`
+        : getRoleHomeRoute(user.role);
+    return <Navigate to={target} replace />;
   }
 
   return <Outlet />;

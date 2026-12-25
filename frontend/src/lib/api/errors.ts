@@ -45,6 +45,10 @@ function extractFieldErrors(
   return Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined;
 }
 
+export function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiClientError ? error.message : fallback;
+}
+
 export function normalizeApiError(error: unknown): ApiClientError {
   if (error instanceof ApiClientError) {
     return error;
@@ -81,7 +85,10 @@ export function normalizeApiError(error: unknown): ApiClientError {
 
     return new ApiClientError({
       status,
-      message: error.message || 'Network or server error occurred.',
+      message:
+        status === null
+          ? 'Unable to reach the server. Check your connection and try again.'
+          : 'The server could not complete the request. Please try again.',
       raw: data,
     });
   }

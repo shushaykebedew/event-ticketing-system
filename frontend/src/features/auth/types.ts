@@ -1,3 +1,5 @@
+import type { Location } from 'react-router-dom';
+
 export type UserRole = 'attendee' | 'organizer' | 'door_staff';
 
 export interface UserProfile {
@@ -14,39 +16,6 @@ export interface ProfileUpdateInput {
   email: string;
   first_name: string;
   last_name: string;
-}
-
-export interface ManagedUser {
-  id: number;
-  username: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  role: UserRole;
-  is_staff: boolean;
-  is_active: boolean;
-  date_joined: string;
-}
-
-export interface CreateManagedUserInput {
-  username: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  role: UserRole;
-  is_staff: boolean;
-  password: string;
-  password_confirm: string;
-}
-
-export interface UpdateManagedUserInput {
-  id: number;
-  email: string;
-  first_name: string;
-  last_name: string;
-  role: UserRole;
-  is_staff: boolean;
-  is_active: boolean;
 }
 
 export interface LoginInput {
@@ -70,4 +39,10 @@ export interface LoginResponse {
 
 export interface RefreshTokenResponse {
   access: string;
+}
+
+/** Router state carried between the pages that send a visitor to sign in. */
+export interface AuthLocationState {
+  from?: Location;
+  registered?: boolean;
 }

@@ -49,6 +49,10 @@ export function formatEventTimeRange(startsAt: string, endsAt: string): string {
   return `${timeFmt.format(start)} – ${timeFmt.format(end)}`;
 }
 
+export function hasEventEnded(endsAt: string): boolean {
+  return new Date(endsAt).getTime() <= Date.now();
+}
+
 export function formatTicketPrice(
   price: string | number,
   currency: string,

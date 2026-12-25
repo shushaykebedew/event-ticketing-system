@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card, CardContent, CardHeader } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
@@ -16,37 +15,32 @@ import { ErrorState } from '../../../components/ui/ErrorState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { useAuth } from '../../auth/hooks/useAuth';
-import type { EventStatus } from '../../events/types';
+import { EventStatusBadge } from '../../events/components/EventStatusBadge';
 import {
   formatEventDate,
   formatTicketPrice,
 } from '../../events/utils/formatters';
-import { useMyEvents } from '../hooks/useOrganizerEvents';
-
-const STATUS_BADGE: Record<EventStatus, BadgeVariant> = {
-  published: 'success',
-  draft: 'warning',
-  cancelled: 'danger',
-};
+import {
+  useMyEvents,
+  useMyEventSummary,
+} from '../hooks/useOrganizerEvents';
 
 export function OrganizerDashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { data: events, isLoading, isError, error, refetch } = useMyEvents();
+  const events = useMyEvents({ page_size: 5 });
+  const summary = useMyEventSummary();
+  const isLoading = events.isLoading || summary.isLoading;
+  const error = events.error ?? summary.error;
 
-  const totalEvents = events?.length ?? 0;
-  const publishedCount =
-    events?.filter((e) => e.status === 'published').length ?? 0;
-  const draftCount = events?.filter((e) => e.status === 'draft').length ?? 0;
-  const cancelledCount =
-    events?.filter((e) => e.status === 'cancelled').length ?? 0;
-  const totalCapacity =
-    events?.reduce((sum, event) => sum + event.ticket_quantity, 0) ?? 0;
-  const totalTicketsSold =
-    events?.reduce((sum, event) => sum + event.tickets_sold, 0) ?? 0;
-  const totalCheckedIn =
-    events?.reduce((sum, event) => sum + event.checked_in_count, 0) ?? 0;
-  const recentEvents = events?.slice(0, 5) ?? [];
+  const totalEvents = summary.data?.total_events ?? 0;
+  const publishedCount = summary.data?.published ?? 0;
+  const draftCount = summary.data?.draft ?? 0;
+  const cancelledCount = summary.data?.cancelled ?? 0;
+  const totalCapacity = summary.data?.capacity ?? 0;
+  const totalTicketsSold = summary.data?.tickets_sold ?? 0;
+  const totalCheckedIn = summary.data?.checked_in ?? 0;
+  const recentEvents = events.data?.results ?? [];
 
   return (
     <div className="space-y-6">
@@ -75,11 +69,14 @@ export function OrganizerDashboardPage() {
             </Card>
           ))}
         </div>
-      ) : isError ? (
+      ) : error ? (
         <ErrorState
           title="Unable to load organizer dashboard"
           message={error.message}
-          onRetry={() => void refetch()}
+          onRetry={() => {
+            void events.refetch();
+            void summary.refetch();
+          }}
         />
       ) : (
         <>
@@ -211,9 +208,7 @@ export function OrganizerDashboardPage() {
                           {formatEventDate(event.starts_at)}
                         </td>
                         <td className="px-6 py-3.5">
-                          <Badge variant={STATUS_BADGE[event.status]}>
-                            <span className="capitalize">{event.status}</span>
-                          </Badge>
+                          <EventStatusBadge status={event.status} />
                         </td>
                         <td className="px-6 py-3.5 text-ink tabular-nums">
                           {formatTicketPrice(

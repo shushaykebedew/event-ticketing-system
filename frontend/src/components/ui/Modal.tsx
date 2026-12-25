@@ -2,7 +2,6 @@ import { X } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 
 interface ModalProps {
-  isOpen: boolean;
   onClose: () => void;
   title: string;
   description?: string;
@@ -10,17 +9,12 @@ interface ModalProps {
 }
 
 export function Modal({
-  isOpen,
   onClose,
   title,
   description,
   children,
 }: ModalProps) {
   useEffect(() => {
-    if (!isOpen) {
-      return;
-    }
-
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         onClose();
@@ -29,11 +23,7 @@ export function Modal({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) {
-    return null;
-  }
+  }, [onClose]);
 
   return (
     <div
@@ -47,7 +37,7 @@ export function Modal({
         onClick={onClose}
         className="fixed inset-0 bg-navy/50"
       />
-      <div className="relative z-10 w-full max-w-md rounded-xl border border-outline-variant bg-surface-card p-6 shadow-md">
+      <div className="relative z-10 w-full max-w-md max-h-full overflow-y-auto rounded-xl border border-outline-variant bg-surface-card p-6 shadow-md">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2

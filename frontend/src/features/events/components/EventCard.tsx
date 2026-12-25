@@ -38,7 +38,9 @@ export function EventCard({ event }: EventCardProps) {
             <span className="truncate">{event.venue_name}</span>
           </span>
           <span className="text-sm font-semibold text-ink tabular-nums shrink-0">
-            {formatTicketPrice(event.ticket_price, event.currency)}
+            {event.tickets_available > 0
+              ? formatTicketPrice(event.ticket_price, event.currency)
+              : 'Sold out'}
           </span>
         </div>
       </div>

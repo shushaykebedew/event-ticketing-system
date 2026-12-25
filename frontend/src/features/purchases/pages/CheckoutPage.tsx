@@ -1,5 +1,4 @@
 import {
-  ArrowLeft,
   Calendar,
   CheckCircle2,
   CreditCard,
@@ -8,14 +7,16 @@ import {
   Ticket,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
+import { BackLink } from '../../../components/ui/BackLink';
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card, CardContent, CardHeader } from '../../../components/ui/Card';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Toast } from '../../../components/ui/Toast';
+import { getErrorMessage } from '../../../lib/api/errors';
 import {
   formatEventDate,
   formatEventTimeRange,
@@ -78,12 +79,13 @@ export function CheckoutPage() {
         outcome,
       });
       setPaymentResult(attempt);
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Unable to process simulated payment. Please try again.';
-      setPaymentError(message);
+    } catch (error) {
+      setPaymentError(
+        getErrorMessage(
+          error,
+          'Unable to process simulated payment. Please try again.',
+        ),
+      );
     }
   }
 
@@ -216,13 +218,10 @@ export function CheckoutPage() {
   return (
     <div className="space-y-6">
       <div>
-        <Link
+        <BackLink
           to={`/events/${purchase.event.slug}`}
-          className="inline-flex items-center gap-2 text-sm font-medium text-ink-muted hover:text-ink"
-        >
-          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          <span>Back to Event</span>
-        </Link>
+          label="Back to Event"
+        />
       </div>
 
       <PageHeader

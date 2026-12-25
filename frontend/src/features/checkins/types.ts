@@ -12,6 +12,13 @@ export interface CheckInAdmittedResponse {
   checked_in_at: string;
 }
 
+export type RefusalKind = 'already_checked_in' | 'not_found' | 'not_valid';
+
+export interface CheckInRequest {
+  ticketCode: string;
+  eventId: number;
+}
+
 export type AdmissionResult =
   | {
       kind: 'admitted';
@@ -21,12 +28,7 @@ export type AdmissionResult =
       checkedInAt: string;
     }
   | {
-      kind: 'already_checked_in';
-      ticketCode: string;
-      reason: string;
-    }
-  | {
-      kind: 'invalid_ticket';
+      kind: RefusalKind;
       ticketCode: string;
       reason: string;
     }

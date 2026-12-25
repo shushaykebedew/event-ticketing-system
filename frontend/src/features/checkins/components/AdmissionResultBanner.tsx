@@ -5,10 +5,11 @@ import {
   RotateCcw,
   ShieldAlert,
   WifiOff,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { Button } from '../../../components/ui/Button';
-import type { AdmissionResult } from '../types';
+import type { AdmissionResult, RefusalKind } from '../types';
 
 interface AdmissionResultBannerProps {
   result: AdmissionResult;
@@ -16,6 +17,30 @@ interface AdmissionResultBannerProps {
   onReset: () => void;
   onRetry: (ticketCode: string) => void;
 }
+
+const REFUSALS: Record<
+  RefusalKind,
+  { title: string; Icon: LucideIcon; background: string; buttonText: string }
+> = {
+  already_checked_in: {
+    title: 'REFUSED — ALREADY CHECKED IN',
+    Icon: AlertTriangle,
+    background: 'bg-[#B45309]',
+    buttonText: 'text-[#78350F] hover:bg-amber-50',
+  },
+  not_found: {
+    title: 'REFUSED — INVALID TICKET',
+    Icon: ShieldAlert,
+    background: 'bg-[#B91C1C]',
+    buttonText: 'text-[#7F1D1D] hover:bg-rose-50',
+  },
+  not_valid: {
+    title: 'REFUSED — NOT VALID FOR ENTRY',
+    Icon: ShieldAlert,
+    background: 'bg-[#B91C1C]',
+    buttonText: 'text-[#7F1D1D] hover:bg-rose-50',
+  },
+};
 
 function formatCheckInTime(isoDate: string): string {
   const date = new Date(isoDate);
@@ -91,24 +116,22 @@ export function AdmissionResultBanner({
     );
   }
 
-  if (result.kind === 'already_checked_in') {
+  if (result.kind !== 'verification_error') {
+    const { title, Icon, background, buttonText } = REFUSALS[result.kind];
     return (
       <section
         role="alert"
         aria-live="assertive"
-        className="rounded-xl bg-[#B45309] text-white p-6 shadow-xs flex flex-col gap-4"
+        className={`rounded-xl text-white p-6 shadow-xs flex flex-col gap-4 ${background}`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <AlertTriangle
-              className="w-8 h-8 shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
+            <Icon className="w-8 h-8 shrink-0 mt-0.5" aria-hidden="true" />
             <div className="space-y-1">
               <div className="text-xl sm:text-2xl font-bold tracking-tight">
-                REFUSED — ALREADY CHECKED IN
+                {title}
               </div>
-              <p className="text-sm text-amber-50">{result.reason}</p>
+              <p className="text-sm">{result.reason}</p>
             </div>
           </div>
 
@@ -117,7 +140,7 @@ export function AdmissionResultBanner({
             size="md"
             onClick={onReset}
             leftIcon={<RotateCcw className="w-4 h-4" aria-hidden="true" />}
-            className="bg-white text-[#78350F] border-white hover:bg-amber-50 shrink-0"
+            className={`bg-white border-white shrink-0 ${buttonText}`}
           >
             Next Attendee
           </Button>
@@ -125,46 +148,6 @@ export function AdmissionResultBanner({
 
         <div className="rounded-lg bg-navy/85 text-white px-4 py-3 text-xs">
           <span className="text-slate-300 mr-2">Ticket Code:</span>
-          <span className="font-mono break-all">{result.ticketCode}</span>
-        </div>
-      </section>
-    );
-  }
-
-  if (result.kind === 'invalid_ticket') {
-    return (
-      <section
-        role="alert"
-        aria-live="assertive"
-        className="rounded-xl bg-[#B91C1C] text-white p-6 shadow-xs flex flex-col gap-4"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start gap-3.5">
-            <ShieldAlert
-              className="w-8 h-8 shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
-            <div className="space-y-1">
-              <div className="text-xl sm:text-2xl font-bold tracking-tight">
-                REFUSED — INVALID TICKET
-              </div>
-              <p className="text-sm text-rose-50">{result.reason}</p>
-            </div>
-          </div>
-
-          <Button
-            variant="outline"
-            size="md"
-            onClick={onReset}
-            leftIcon={<RotateCcw className="w-4 h-4" aria-hidden="true" />}
-            className="bg-white text-[#7F1D1D] border-white hover:bg-rose-50 shrink-0"
-          >
-            Next Attendee
-          </Button>
-        </div>
-
-        <div className="rounded-lg bg-navy/85 text-white px-4 py-3 text-xs">
-          <span className="text-slate-300 mr-2">Submitted Code:</span>
           <span className="font-mono break-all">{result.ticketCode}</span>
         </div>
       </section>
