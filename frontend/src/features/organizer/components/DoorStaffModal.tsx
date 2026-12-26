@@ -62,7 +62,7 @@ export function DoorStaffModal({ event, onClose, onSaved }: DoorStaffModalProps)
         ) : null}
 
         {isLoading ? (
-          <LoadingSpinner />
+          <LoadingSpinner className="py-8" />
         ) : error ? (
           <ErrorState
             title="Unable to load door staff"

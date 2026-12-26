@@ -1,5 +1,6 @@
-import { Calendar, MapPin, ShieldCheck, Ticket } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
+import { Calendar, Download, MapPin, ShieldCheck, Ticket } from 'lucide-react';
+import { QRCodeCanvas } from 'qrcode.react';
+import { useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { BackLink } from '../../../components/ui/BackLink';
@@ -18,8 +19,21 @@ import { useMyTicket } from '../hooks/useMyTickets';
 export function TicketDetailPage() {
   const { code = '' } = useParams<{ code: string }>();
   const navigate = useNavigate();
+  const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const { data: ticket, isLoading, error, refetch } = useMyTicket(code);
   const isError = error !== null && error.status !== 404;
+
+  function handleDownloadQr() {
+    const canvas = qrCanvasRef.current;
+    if (!canvas || !ticket) {
+      return;
+    }
+    const url = canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `ticket-${ticket.code}.png`;
+    link.click();
+  }
 
   return (
     <div className="max-w-lg mx-auto space-y-6">
@@ -91,15 +105,27 @@ export function TicketDetailPage() {
 
           <div className="p-6 sm:p-8 flex flex-col items-center gap-5">
             <div className="rounded-2xl border-2 border-primary bg-white p-4">
-              <QRCodeSVG
+              <QRCodeCanvas
+                ref={qrCanvasRef}
                 value={ticket.code}
                 size={208}
                 level="M"
+                marginSize={2}
                 bgColor="#FFFFFF"
                 fgColor="#0F172A"
                 title={`QR code for ticket ${ticket.code}`}
               />
             </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadQr}
+              leftIcon={<Download className="w-4 h-4" aria-hidden="true" />}
+            >
+              Download QR Code
+            </Button>
 
             <div className="text-center space-y-1.5 w-full">
               <span className="block text-xs font-medium text-ink-muted">

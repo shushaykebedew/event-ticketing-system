@@ -45,10 +45,17 @@ export function EventsNavbar() {
             <>
               <Dropdown
                 trigger={
-                  <button type="button" className="flex items-center gap-2.5 rounded-full border border-outline-variant bg-surface-card py-1 pl-1 pr-3 hover:bg-surface-low" aria-label={`Account menu for ${getDisplayName(user)}`}>
+                  <button
+                    type="button"
+                    className="group flex items-center gap-2.5 rounded-full border border-outline-variant bg-surface-card py-1 pl-1 pr-3 hover:bg-surface-low cursor-pointer"
+                    aria-label={`Account menu for ${getDisplayName(user)}`}
+                  >
                     <UserAvatar user={user} className="size-8 text-xs ring-0 ring-offset-0" />
                     <span className="hidden max-w-32 truncate text-sm font-semibold text-ink lg:block">{user.first_name || user.username}</span>
-                    <ChevronDown className="size-4 text-ink-muted" aria-hidden="true" />
+                    <ChevronDown
+                      className="size-4 text-ink-muted transition-transform duration-150 group-data-[state=open]:rotate-180"
+                      aria-hidden="true"
+                    />
                   </button>
                 }
                 items={[

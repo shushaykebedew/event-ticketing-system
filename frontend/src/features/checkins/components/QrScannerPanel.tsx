@@ -1,6 +1,13 @@
 import { Html5Qrcode } from 'html5-qrcode';
-import { Camera, CameraOff, QrCode } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Camera, CameraOff, Loader2, QrCode, Upload } from 'lucide-react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from 'react';
 
 import { Button } from '../../../components/ui/Button';
 import { Toast } from '../../../components/ui/Toast';
@@ -26,8 +33,10 @@ export function QrScannerPanel({
 
   const [isScanning, setIsScanning] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [isScanningFile, setIsScanningFile] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const isVerifyingRef = useRef(isVerifying);
   const lastScannedCodeRef = useRef<string | null>(null);
@@ -145,6 +154,44 @@ export function QrScannerPanel({
     }
   }
 
+  async function handleFileUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    setCameraError(null);
+    setIsScanningFile(true);
+
+    const fileScanner = new Html5Qrcode(`${scannerElementId}-file`);
+    try {
+      const decodedText = await fileScanner.scanFile(file, false);
+      const candidate = decodedText.trim();
+      if (!UUID_REGEX.test(candidate)) {
+        setCameraError(
+          'The uploaded QR code does not contain a valid ticket UUID.',
+        );
+        return;
+      }
+      lastScannedCodeRef.current = candidate;
+      onDetectedRef.current(candidate);
+    } catch {
+      setCameraError(
+        'Could not read a QR code from that image. Try another image or enter the UUID manually.',
+      );
+    } finally {
+      try {
+        fileScanner.clear();
+      } catch {
+        // Ignore DOM clear errors.
+      }
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      setIsScanningFile(false);
+    }
+  }
+
   return (
     <section className="rounded-xl bg-navy text-white border border-navy-soft p-5 sm:p-6 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -175,34 +222,77 @@ export function QrScannerPanel({
             Stop Camera
           </Button>
         ) : (
-          <Button
-            variant="primary"
-            size="md"
-            isLoading={isStarting}
-            disabled={disabled}
-            onClick={() => void startScanner()}
-            leftIcon={<Camera className="w-4 h-4" aria-hidden="true" />}
-          >
-            Start Camera Scan
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleFileUpload(e)}
+              aria-label="Upload QR code image"
+              className="hidden"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="md"
+              isLoading={isScanningFile}
+              disabled={disabled || isStarting || isVerifying}
+              onClick={() => fileInputRef.current?.click()}
+              leftIcon={<Upload className="w-4 h-4" aria-hidden="true" />}
+              className="bg-navy-soft text-white border-slate-600 hover:bg-slate-700"
+            >
+              Upload QR
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              isLoading={isStarting}
+              disabled={disabled || isScanningFile || isVerifying}
+              onClick={() => void startScanner()}
+              leftIcon={<Camera className="w-4 h-4" aria-hidden="true" />}
+            >
+              Start Camera Scan
+            </Button>
+          </div>
         )}
       </div>
 
       {cameraError ? <Toast variant="warning" message={cameraError} /> : null}
 
+      <div id={`${scannerElementId}-file`} className="hidden" />
+
       <div
-        className={`rounded-lg border border-dashed border-slate-600 bg-[#090E1A] overflow-hidden ${
+        className={`relative rounded-lg border border-dashed border-slate-600 bg-[#090E1A] overflow-hidden ${
           isScanning ? 'min-h-[260px]' : 'py-10 px-4'
         }`}
       >
         {/* Must stay laid out: the library sizes the video from its width. */}
         <div id={scannerElementId} className="w-full max-w-sm mx-auto" />
-        {!isScanning ? (
+        {isScanningFile || isVerifying ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col items-center justify-center text-center gap-2.5 text-slate-200 py-4"
+          >
+            <Loader2
+              className="w-7 h-7 animate-spin text-brand-soft"
+              aria-hidden="true"
+            />
+            <p className="text-sm font-medium text-white">
+              {isScanningFile
+                ? 'Decoding QR image...'
+                : 'Checking ticket admission...'}
+            </p>
+            <p className="text-xs text-slate-400">
+              Please wait while the server verifies the ticket.
+            </p>
+          </div>
+        ) : !isScanning ? (
           <div className="flex flex-col items-center justify-center text-center gap-2 text-slate-300">
             <QrCode className="w-8 h-8 text-slate-400" aria-hidden="true" />
             <p className="text-xs max-w-xs">
-              Camera is off. Click &ldquo;Start Camera Scan&rdquo; or enter a
-              ticket UUID manually below.
+              Camera is off. Click &ldquo;Start Camera Scan&rdquo;, upload a QR
+              image, or enter a ticket UUID manually below.
             </p>
           </div>
         ) : null}

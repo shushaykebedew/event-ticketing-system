@@ -119,7 +119,7 @@ export function AppRouter() {
             <Route
               path="/door-staff/check-in"
               element={
-                <Suspense fallback={<LoadingSpinner />}>
+                <Suspense fallback={<LoadingSpinner fullPage />}>
                   <DoorStaffCheckInPage />
                 </Suspense>
               }

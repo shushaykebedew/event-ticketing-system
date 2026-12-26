@@ -15,7 +15,7 @@ export function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
 
   if (isLoading) {
     return (
-      <LoadingSpinner label="Restoring session..." className="min-h-[60vh]" />
+      <LoadingSpinner label="Restoring session..." fullPage />
     );
   }
 
