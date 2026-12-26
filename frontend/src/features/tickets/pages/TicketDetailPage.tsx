@@ -1,5 +1,5 @@
 import { Calendar, Download, MapPin, ShieldCheck, Ticket } from 'lucide-react';
-import { QRCodeCanvas } from 'qrcode.react';
+import { QRCodeCanvas, QRCodeSVG } from 'qrcode.react';
 import { useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -105,15 +105,24 @@ export function TicketDetailPage() {
 
           <div className="p-6 sm:p-8 flex flex-col items-center gap-5">
             <div className="rounded-2xl border-2 border-primary bg-white p-4">
+              <QRCodeSVG
+                value={ticket.code}
+                size={208}
+                level="M"
+                bgColor="#FFFFFF"
+                fgColor="#0F172A"
+                title={`QR code for ticket ${ticket.code}`}
+              />
               <QRCodeCanvas
                 ref={qrCanvasRef}
                 value={ticket.code}
-                size={208}
+                size={256}
                 level="M"
                 marginSize={2}
                 bgColor="#FFFFFF"
                 fgColor="#0F172A"
-                title={`QR code for ticket ${ticket.code}`}
+                className="hidden"
+                aria-hidden="true"
               />
             </div>
 
