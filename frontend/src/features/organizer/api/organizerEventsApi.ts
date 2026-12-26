@@ -52,10 +52,28 @@ export async function setEventDoorStaffRequest({
   return data;
 }
 
+/** A photo has to be sent as multipart; everything else stays JSON. */
+function eventRequest({ cover_image, ...fields }: Partial<EventWritePayload>) {
+  if (!(cover_image instanceof File)) {
+    return { body: { ...fields, cover_image }, config: undefined };
+  }
+  const body = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    body.append(key, String(value));
+  }
+  body.append('cover_image', cover_image);
+  return {
+    body,
+    // Without this header axios would turn the form back into JSON.
+    config: { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 },
+  };
+}
+
 export async function createEventRequest(
   payload: EventWritePayload,
 ): Promise<PublicEvent> {
-  const { data } = await apiClient.post<PublicEvent>('/events/', payload);
+  const { body, config } = eventRequest(payload);
+  const { data } = await apiClient.post<PublicEvent>('/events/', body, config);
   return data;
 }
 
@@ -63,9 +81,11 @@ export async function updateEventRequest({
   slug,
   payload,
 }: UpdateEventVariables): Promise<PublicEvent> {
+  const { body, config } = eventRequest(payload);
   const { data } = await apiClient.patch<PublicEvent>(
     `/events/${encodeURIComponent(slug)}/`,
-    payload,
+    body,
+    config,
   );
   return data;
 }

@@ -9,14 +9,17 @@ import {
   Ticket,
   User as UserIcon,
   Users,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
+import { RouteMotion } from '../../components/motion/RouteMotion';
 import { Badge } from '../../components/ui/Badge';
+import { BrandMark } from '../../components/ui/BrandMark';
+import { Button } from '../../components/ui/Button';
 import { Dropdown, type DropdownItem } from '../../components/ui/Dropdown';
+import { Sheet } from '../../components/ui/Sheet';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import type { UserRole } from '../../features/auth/types';
 import { getRoleHomeRoute, ROLE_LABELS } from '../../features/auth/utils/roles';
@@ -106,113 +109,79 @@ export function AuthenticatedLayout() {
       ? 'flex items-center gap-3 rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand'
       : 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-low hover:text-ink transition-colors duration-120';
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-4">
-      <div className="space-y-6">
-        <Link
-          to={getRoleHomeRoute(user.role)}
-          onClick={() => setSidebarOpen(false)}
-          className="flex items-center gap-2.5 px-2 text-ink"
-        >
-          <span className="w-8 h-8 rounded-lg bg-navy text-white flex items-center justify-center">
-            <Ticket className="w-4 h-4" aria-hidden="true" />
-          </span>
-          <span className="text-lg font-semibold tracking-tight">Eventra</span>
-        </Link>
-
-        <nav aria-label="Workspace navigation" className="space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => setSidebarOpen(false)}
-                className={navLinkClass}
-              >
-                <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
-      </div>
-
-      <div className="border-t border-outline-variant pt-4 space-y-3">
-        <Link
-          to="/"
-          onClick={() => setSidebarOpen(false)}
-          className="block rounded-lg px-3 py-2 text-xs font-medium text-ink-muted hover:bg-surface-low hover:text-ink"
-        >
-          Public Event Discovery
-        </Link>
-      </div>
+  const sidebarNavigation = (
+    <div className="flex flex-1 flex-col justify-between gap-6">
+      <nav aria-label="Workspace navigation" className="space-y-1">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              onClick={() => setSidebarOpen(false)}
+              className={navLinkClass}
+            >
+              <Icon className="size-4 shrink-0" aria-hidden="true" />
+              <span>{item.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+      <Link
+        to="/"
+        onClick={() => setSidebarOpen(false)}
+        className="block rounded-lg bg-surface-low px-3 py-3 text-xs font-medium text-ink-muted hover:text-ink"
+      >
+        Public Event Discovery
+      </Link>
     </div>
   );
 
   return (
     <div className="min-h-screen bg-surface text-ink antialiased flex">
-      <aside className="hidden lg:block w-64 shrink-0 border-r border-outline-variant bg-surface-card">
-        {sidebarContent}
+      <aside className="hidden w-64 shrink-0 bg-surface-card lg:flex lg:flex-col lg:gap-6 lg:p-4">
+        <Link to={getRoleHomeRoute(user.role)} className="px-2">
+          <BrandMark />
+        </Link>
+        {sidebarNavigation}
       </aside>
 
-      {sidebarOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            aria-hidden="true"
-            onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 bg-navy/50"
-          />
-          <aside className="relative z-10 w-64 max-w-[80vw] bg-surface-card border-r border-outline-variant h-full">
-            <div className="flex justify-end p-2 lg:hidden">
-              <button
-                type="button"
-                onClick={() => setSidebarOpen(false)}
-                aria-label="Close sidebar"
-                className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-low hover:text-ink"
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
-            </div>
-            {sidebarContent}
-          </aside>
-        </div>
-      ) : null}
-
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-16 border-b border-outline-variant bg-surface-card px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 bg-surface-card shadow-xs px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open navigation menu"
-              className="lg:hidden rounded-lg border border-outline-variant p-2 text-ink hover:bg-surface-low"
+            <Sheet
+              open={sidebarOpen}
+              onOpenChange={setSidebarOpen}
+              desktopBreakpoint={1024}
+              title="Workspace navigation"
+              header={<BrandMark />}
+              trigger={
+                <Button variant="ghost" size="icon" className="size-11 lg:hidden" aria-label="Open navigation menu">
+                  <Menu className="size-5" aria-hidden="true" />
+                </Button>
+              }
             >
-              <Menu className="w-4 h-4" aria-hidden="true" />
-            </button>
+              {sidebarNavigation}
+            </Sheet>
             <Badge variant="brand">{ROLE_LABELS[user.role]}</Badge>
           </div>
 
           <Dropdown
             trigger={
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 rounded-lg border border-outline-variant bg-surface-card px-3 py-1.5 text-sm font-medium text-ink hover:bg-surface-low transition-colors duration-120 cursor-pointer"
-              >
+              <Button variant="subtle" className="px-3">
                 <span className="max-w-[140px] truncate">{user.username}</span>
-                <ChevronDown
-                  className="w-4 h-4 text-ink-muted"
-                  aria-hidden="true"
-                />
-              </button>
+                <ChevronDown className="w-4 h-4 text-ink-muted" aria-hidden="true" />
+              </Button>
             }
             items={accountMenuItems}
           />
         </header>
 
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
-          <Outlet />
+          <RouteMotion>
+            <Outlet />
+          </RouteMotion>
         </main>
       </div>
     </div>

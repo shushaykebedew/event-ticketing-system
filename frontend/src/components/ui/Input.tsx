@@ -1,47 +1,39 @@
-import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useId, type InputHTMLAttributes } from 'react';
+import { cn } from '../../lib/utils';
+import { Label } from './Label';
+import { fieldStyles } from './fieldStyles';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   hint?: string;
-  /** Control shown inside the right edge of the field. */
-  trailing?: ReactNode;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
-  { label, error, hint, trailing, id, className = '', ...props },
-  ref,
+  { label, error, hint, id, className, 'aria-describedby': describedBy, ...props }, ref,
 ) {
-  const inputId = id ?? props.name;
-
+  const generatedId = useId();
+  const fieldId = id ?? generatedId;
+  const messageId = error || hint ? `${fieldId}-message` : undefined;
+  const description = [describedBy, messageId].filter(Boolean).join(' ') || undefined;
   return (
     <div className="flex flex-col gap-1.5">
-      {label ? (
-        <label
-          htmlFor={inputId}
-          className="text-xs font-medium tracking-wide text-ink"
-        >
-          {label}
-        </label>
-      ) : null}
-      <div className="relative flex items-center">
-      <input
-        ref={ref}
-        id={inputId}
-        aria-invalid={Boolean(error)}
-        className={`w-full px-3.5 py-2.5 rounded-lg border bg-surface-card text-sm text-ink placeholder:text-slate-400 focus:outline-none focus:ring-1 disabled:bg-surface-low disabled:cursor-not-allowed ${error
-          ? 'border-[#B91C1C] focus:border-[#B91C1C] focus:ring-[#B91C1C]'
-          : 'border-outline-variant focus:border-brand focus:ring-brand'
-          } ${trailing ? 'pr-10' : ''} ${className}`}
+      {label && <Label htmlFor={fieldId}>{label}</Label>}
+      <InputControl
         {...props}
+        ref={ref}
+        id={fieldId}
+        aria-invalid={error ? true : props['aria-invalid']}
+        aria-describedby={description}
+        className={className}
       />
-        {trailing ? <div className="absolute right-3">{trailing}</div> : null}
-      </div>
-      {error ? (
-        <p className="text-[13px] text-[#B91C1C]">{error}</p>
-      ) : hint ? (
-        <p className="text-xs text-ink-muted">{hint}</p>
-      ) : null}
+      {error ? <p id={messageId} className="text-[13px] text-red-700">{error}</p> : hint ? <p id={messageId} className="text-xs text-ink-muted">{hint}</p> : null}
     </div>
   );
+});
+
+export const InputControl = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function InputControl(
+  { className, ...props }, ref,
+) {
+  return <input {...props} ref={ref} data-slot="input" className={cn(fieldStyles, 'h-11', className)} />;
 });

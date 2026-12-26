@@ -149,7 +149,7 @@ export function QrScannerPanel({
     <section className="rounded-xl bg-navy text-white border border-navy-soft p-5 sm:p-6 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="w-9 h-9 rounded-lg bg-brand-hover text-white flex items-center justify-center shrink-0">
+          <span className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0">
             <QrCode className="w-4 h-4" aria-hidden="true" />
           </span>
           <div>

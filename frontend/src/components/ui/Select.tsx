@@ -8,6 +8,9 @@ import {
   type ReactNode,
 } from 'react';
 
+import { cn } from '../../lib/utils';
+import { fieldStyles } from './fieldStyles';
+
 export interface SelectOption {
   value: string;
   label: string;
@@ -158,24 +161,26 @@ export function Select({
         aria-label={!label ? ariaLabel : undefined}
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleKeyDown}
-        className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg border bg-surface-card text-sm text-left transition-colors duration-120 focus:outline-none focus:ring-1 cursor-pointer disabled:bg-surface-low disabled:cursor-not-allowed ${error
-          ? 'border-[#B91C1C] focus:border-[#B91C1C] focus:ring-[#B91C1C]'
-          : 'border-outline-variant hover:border-slate-400 focus:border-brand focus:ring-brand'
-          }`}
+        className={cn(
+          fieldStyles,
+          'flex h-11 items-center justify-between gap-2 text-left',
+          error && 'bg-red-50',
+        )}
+        aria-invalid={error ? true : undefined}
       >
         <span className="flex items-center gap-2 min-w-0">
           {leftIcon ? (
             <span className="text-ink-muted shrink-0">{leftIcon}</span>
           ) : null}
           <span
-            className={`truncate ${selectedOption ? 'text-ink' : 'text-slate-400'
+            className={`truncate ${selectedOption ? 'text-ink' : 'text-muted-foreground'
               }`}
           >
             {selectedOption ? selectedOption.label : placeholder}
           </span>
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-ink-muted shrink-0 transition-transform duration-150 ${open ? 'rotate-180' : ''
+          className={`w-4 h-4 text-ink-muted shrink-0 transition-transform duration-300 ${open ? 'rotate-180' : ''
             }`}
           aria-hidden="true"
         />
@@ -184,9 +189,11 @@ export function Select({
       {open ? (
         <ul
           role="listbox"
+          data-slot="select-content"
+          data-state="open"
           aria-labelledby={label ? labelId : undefined}
           aria-label={!label ? ariaLabel : undefined}
-          className={`absolute left-0 top-full z-40 mt-1.5 w-full min-w-[200px] max-h-60 overflow-y-auto rounded-xl border border-outline-variant bg-surface-card py-1.5 shadow-md ${menuClassName}`}
+          className={`absolute left-0 top-full z-40 mt-1.5 w-full min-w-[200px] max-h-60 overflow-y-auto rounded-lg border border-outline-variant bg-surface-card p-1 shadow-md ${menuClassName}`}
         >
           {options.length === 0 ? (
             <li className="px-3.5 py-2.5 text-sm text-ink-muted">
@@ -206,7 +213,7 @@ export function Select({
                     type="button"
                     onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => handleSelect(option.value)}
-                    className={`w-full flex items-center justify-between gap-2 px-3.5 py-2 text-left text-sm transition-colors duration-100 cursor-pointer ${isSelected
+                    className={`w-full flex items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors duration-100 cursor-pointer ${isSelected
                       ? 'bg-brand-soft text-brand font-medium'
                       : isHighlighted
                         ? 'bg-surface-low text-ink'
@@ -228,7 +235,7 @@ export function Select({
         </ul>
       ) : null}
 
-      {error ? <p className="text-[13px] text-[#B91C1C]">{error}</p> : null}
+      {error ? <p className="text-[13px] text-red-700">{error}</p> : null}
     </div>
   );
 }

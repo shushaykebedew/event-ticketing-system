@@ -118,9 +118,10 @@ export function OrganizerTicketsPage() {
 
       <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
         <SearchInput
+          className="flex-1"
           value={searchQuery}
-          onChange={setSearchQuery}
-          label="Search tickets and attendees"
+          onValueChange={setSearchQuery}
+          ariaLabel="Search tickets and attendees"
           placeholder="Search by attendee name, username, email, or ticket UUID..."
         />
 

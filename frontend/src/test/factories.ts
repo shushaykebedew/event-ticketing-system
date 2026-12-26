@@ -10,6 +10,7 @@ export function makeEvent(overrides: Partial<PublicEvent> = {}): PublicEvent {
     title: 'Jazz Evening',
     slug: 'jazz-evening',
     description: 'Live music.',
+    cover_image: null,
     venue_name: 'Millennium Hall',
     venue_address: 'Bole Road',
     starts_at: '2030-01-01T18:00:00+03:00',

@@ -7,6 +7,8 @@ export interface OrganizerEvent extends PublicEvent {
 }
 
 export interface EventWritePayload {
+  /** A new photo, or null to remove the saved one. */
+  cover_image?: File | null;
   title: string;
   slug: string;
   description: string;

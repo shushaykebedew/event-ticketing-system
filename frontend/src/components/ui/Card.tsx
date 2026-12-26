@@ -1,58 +1,18 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { ComponentProps } from 'react';
+import { cn } from '../../lib/utils';
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  children: ReactNode;
+export function Card({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card" className={cn('rounded-xl border border-outline-variant bg-surface-card text-ink shadow-xs', className)} {...props} />;
 }
 
-export function Card({ children, className = '', ...props }: CardProps) {
-  return (
-    <div
-      className={`bg-surface-card border border-outline-variant rounded-xl shadow-xs ${className}`}
-      {...props}
-    >
-      {children}
-    </div>
-  );
+export function CardHeader({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card-header" className={cn('border-b border-outline-variant px-6 py-4', className)} {...props} />;
 }
 
-export function CardHeader({
-  children,
-  className = '',
-  ...props
-}: CardProps) {
-  return (
-    <div
-      className={`px-6 py-4 border-b border-outline-variant ${className}`}
-      {...props}
-    >
-      {children}
-    </div>
-  );
+export function CardContent({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card-content" className={cn('p-6', className)} {...props} />;
 }
 
-export function CardContent({
-  children,
-  className = '',
-  ...props
-}: CardProps) {
-  return (
-    <div className={`p-6 ${className}`} {...props}>
-      {children}
-    </div>
-  );
-}
-
-export function CardFooter({
-  children,
-  className = '',
-  ...props
-}: CardProps) {
-  return (
-    <div
-      className={`px-6 py-4 border-t border-outline-variant ${className}`}
-      {...props}
-    >
-      {children}
-    </div>
-  );
+export function CardFooter({ className, ...props }: ComponentProps<'div'>) {
+  return <div data-slot="card-footer" className={cn('border-t border-outline-variant px-6 py-4', className)} {...props} />;
 }

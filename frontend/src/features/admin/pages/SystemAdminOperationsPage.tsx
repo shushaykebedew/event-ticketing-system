@@ -2,6 +2,7 @@ import { QrCode, Receipt } from 'lucide-react';
 import { useState } from 'react';
 
 import { PageHeader } from '../../../components/ui/PageHeader';
+import { Button } from '../../../components/ui/Button';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { Toast, type Feedback } from '../../../components/ui/Toast';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
@@ -42,41 +43,36 @@ export function SystemAdminOperationsPage() {
           aria-label="System operations sections"
           className="flex items-center gap-2"
         >
-          <button
+          <Button
             type="button"
             role="tab"
             aria-selected={activeTab === 'purchases'}
             onClick={() => setActiveTab('purchases')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-              activeTab === 'purchases'
-                ? 'bg-navy text-white'
-                : 'bg-surface-card border border-outline-variant text-ink-muted hover:text-ink'
-            }`}
+            variant={activeTab === 'purchases' ? 'primary' : 'outline'}
+            size="sm"
           >
             <Receipt className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Purchases ({purchases?.count ?? 0})</span>
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             role="tab"
             aria-selected={activeTab === 'checkins'}
             onClick={() => setActiveTab('checkins')}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-              activeTab === 'checkins'
-                ? 'bg-navy text-white'
-                : 'bg-surface-card border border-outline-variant text-ink-muted hover:text-ink'
-            }`}
+            variant={activeTab === 'checkins' ? 'primary' : 'outline'}
+            size="sm"
           >
             <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Check-ins ({checkIns?.count ?? 0})</span>
-          </button>
+          </Button>
         </div>
 
         <div className="flex sm:flex-1 sm:max-w-md">
           <SearchInput
+            className="flex-1"
             value={searchQuery}
-            onChange={setSearchQuery}
-            label="Search system operations"
+            onValueChange={setSearchQuery}
+            ariaLabel="Search system operations"
             placeholder={
               activeTab === 'purchases'
                 ? 'Search purchases by attendee, event, or ID...'

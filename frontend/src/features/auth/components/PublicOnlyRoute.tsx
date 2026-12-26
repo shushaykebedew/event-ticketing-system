@@ -1,6 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
-import { LoadingSpinner } from '../../../components/ui/LoadingSpinner';
 import { useAuth } from '../hooks/useAuth';
 import type { AuthLocationState } from '../types';
 import { getRoleHomeRoute, isPathAllowedForRole } from '../utils/roles';
@@ -15,11 +14,8 @@ export function PublicOnlyRoute() {
   const { user, isLoading } = useAuth();
   const location = useLocation();
 
-  if (isLoading) {
-    return <LoadingSpinner className="min-h-[60vh]" />;
-  }
-
-  if (user) {
+  // While the session restores, the auth dialog shows its own skeleton.
+  if (!isLoading && user) {
     const from = (location.state as AuthLocationState | null)?.from;
     const target =
       from && isPathAllowedForRole(from.pathname, user.role)

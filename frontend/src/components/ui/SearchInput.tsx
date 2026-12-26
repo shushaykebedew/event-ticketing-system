@@ -1,39 +1,44 @@
 import { Search, X } from 'lucide-react';
+import { useRef } from 'react';
+import { cn } from '../../lib/utils';
+import { Button } from './Button';
+import { InputControl } from './Input';
 
 interface SearchInputProps {
   value: string;
-  onChange: (value: string) => void;
-  label: string;
+  onValueChange: (value: string) => void;
   placeholder: string;
+  ariaLabel: string;
+  className?: string;
 }
 
-export function SearchInput({
-  value,
-  onChange,
-  label,
-  placeholder,
-}: SearchInputProps) {
+export function SearchInput({ value, onValueChange, placeholder, ariaLabel, className }: SearchInputProps) {
+  const input = useRef<HTMLInputElement>(null);
+
   return (
-    <div className="flex-1 bg-surface-card border border-outline-variant rounded-lg px-3 py-1.5 flex items-center gap-2 focus-within:border-brand">
-      <Search className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
-      <input
+    <div className={cn('relative min-w-0', className)}>
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+      <InputControl
+        ref={input}
         type="search"
+        data-search-input
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => onValueChange(event.target.value)}
         placeholder={placeholder}
-        aria-label={label}
-        className="w-full py-1 bg-transparent text-sm text-ink placeholder:text-slate-400 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+        aria-label={ariaLabel}
+        className="pl-10 pr-12"
       />
-      {value ? (
-        <button
-          type="button"
-          onClick={() => onChange('')}
+      {value && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="absolute right-1 top-1/2 size-8 -translate-y-1/2"
           aria-label="Clear search"
-          className="text-ink-muted hover:text-ink cursor-pointer"
+          onClick={() => { onValueChange(''); input.current?.focus(); }}
         >
-          <X className="w-4 h-4" aria-hidden="true" />
-        </button>
-      ) : null}
+          <X className="size-4" aria-hidden="true" />
+        </Button>
+      )}
     </div>
   );
 }

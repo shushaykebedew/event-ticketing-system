@@ -1,188 +1,91 @@
-import { LogOut, Menu, Ticket, X } from 'lucide-react';
-import { useState } from 'react';
+import { LogOut, Menu } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-
+import { BrandMark } from '../../../components/ui/BrandMark';
+import { Button } from '../../../components/ui/Button';
+import { Sheet } from '../../../components/ui/Sheet';
+import { AuthLink } from '../../auth/components/AuthLink';
 import { useAuth } from '../../auth/hooks/useAuth';
-import type { UserRole } from '../../auth/types';
-import { getRoleHomeRoute, ROLE_LABELS } from '../../auth/utils/roles';
-
-const WORKSPACE_LINKS: Record<UserRole, { to: string; label: string }> = {
-  attendee: { to: '/attendee/tickets', label: 'My Tickets' },
-  organizer: {
-    to: getRoleHomeRoute('organizer'),
-    label: 'Organizer Workspace',
-  },
-  door_staff: {
-    to: getRoleHomeRoute('door_staff'),
-    label: 'Door Staff Console',
-  },
-};
+import { getRoleHomeRoute } from '../../auth/utils/roles';
 
 export function EventsNavbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const workspace = user ? WORKSPACE_LINKS[user.role] : null;
+  const handingOffToAuth = useRef(false);
+  const links = [
+    { to: '/', label: 'Discover', end: true },
+    { to: '/events', label: 'Browse events', end: false },
+    ...(isAuthenticated && user ? [{ to: getRoleHomeRoute(user.role), label: 'My workspace', end: false }] : []),
+  ];
 
-  const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-    isActive
-      ? 'text-sm font-medium text-brand border-b-2 border-brand py-5'
-      : 'text-sm font-medium text-ink-muted hover:text-ink py-5 transition-colors duration-120';
+  function closeMenu() { setMobileOpen(false); }
 
-  const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
-    isActive
-      ? 'block rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand'
-      : 'block rounded-lg px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-low hover:text-ink';
+  function openAuthFromMenu() {
+    handingOffToAuth.current = true;
+    closeMenu();
+  }
 
   return (
-    <header className="sticky top-0 z-30 bg-surface border-b border-outline-variant">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
-        <div className="flex items-center gap-10">
-          <Link to="/" className="flex items-center gap-2.5 text-ink">
-            <span className="w-8 h-8 rounded-lg bg-navy text-white flex items-center justify-center">
-              <Ticket className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight">
-              Eventra
-            </span>
-          </Link>
-
-          <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
-            <NavLink to="/" end className={navLinkClass}>
-              Discover
-            </NavLink>
-            <NavLink to="/events" className={navLinkClass}>
-              Browse Events
-            </NavLink>
-            {workspace ? (
-              <NavLink to={workspace.to} className={navLinkClass}>
-                {workspace.label}
-              </NavLink>
-            ) : null}
-          </nav>
-        </div>
-
-        <div className="hidden md:flex items-center gap-3">
+    <header className="sticky top-0 z-30 bg-surface-card/95 shadow-xs backdrop-blur-lg">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 md:h-[72px] md:gap-4 px-4 sm:px-6">
+        <Link to="/" onClick={closeMenu} className="flex shrink-0 items-center gap-2.5 text-ink">
+          <BrandMark />
+        </Link>
+        <nav aria-label="Primary" className="hidden items-center gap-1 rounded-full bg-surface-low p-1 md:flex">
+          {links.map(({ to, label, end }) => (
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => `whitespace-nowrap rounded-full px-3 py-2.5 text-sm font-semibold lg:px-4 ${isActive ? 'bg-surface-card text-brand shadow-xs' : 'text-ink-muted hover:text-ink'}`}>{label}</NavLink>
+          ))}
+        </nav>
+        <div className="hidden items-center gap-3 md:flex">
           {isAuthenticated && user ? (
             <>
-              <div className="flex items-center gap-2 text-sm">
-                <span className="font-medium text-ink">{user.username}</span>
-                <span className="rounded-full bg-surface-low border border-outline-variant px-2.5 py-0.5 text-xs font-medium text-ink-muted">
-                  {ROLE_LABELS[user.role]}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={logout}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant bg-surface-card px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-ink hover:bg-surface-low transition-colors duration-120 cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Log out</span>
-              </button>
+              <span className="max-w-24 truncate text-sm font-medium text-ink lg:max-w-40" title={user.username}>{user.username}</span>
+              <Button variant="subtle" onClick={logout} leftIcon={<LogOut className="size-4" aria-hidden="true" />}>Log out</Button>
             </>
           ) : (
             <>
-              <Link
-                to="/login"
-                className="px-4 py-2 rounded-lg text-sm font-medium text-ink-muted hover:text-ink hover:bg-surface-low transition-colors duration-120"
-              >
-                Sign In
-              </Link>
-              <Link
-                to="/register"
-                className="px-4 py-2 rounded-lg bg-brand text-white hover:bg-brand-hover text-sm font-medium transition-colors duration-120"
-              >
-                Get Started
-              </Link>
+              <Button asChild variant="ghost"><AuthLink mode="login">Sign in</AuthLink></Button>
+              <Button asChild><AuthLink mode="register">Create account</AuthLink></Button>
             </>
           )}
         </div>
-
-        <button
-          type="button"
-          onClick={() => setMobileOpen((prev) => !prev)}
-          aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={mobileOpen}
-          className="md:hidden inline-flex items-center justify-center rounded-lg border border-outline-variant bg-surface-card p-2 text-ink hover:bg-surface-low"
-        >
-          {mobileOpen ? (
-            <X className="w-5 h-5" aria-hidden="true" />
-          ) : (
-            <Menu className="w-5 h-5" aria-hidden="true" />
-          )}
-        </button>
-      </div>
-
-      {mobileOpen ? (
-        <div className="md:hidden border-t border-outline-variant bg-surface-card px-4 py-4 space-y-3">
-          <nav aria-label="Mobile" className="space-y-1">
-            <NavLink
-              to="/"
-              end
-              onClick={() => setMobileOpen(false)}
-              className={mobileNavLinkClass}
-            >
-              Discover
-            </NavLink>
-            <NavLink
-              to="/events"
-              onClick={() => setMobileOpen(false)}
-              className={mobileNavLinkClass}
-            >
-              Browse Events
-            </NavLink>
-            {workspace ? (
-              <NavLink
-                to={workspace.to}
-                onClick={() => setMobileOpen(false)}
-                className={mobileNavLinkClass}
-              >
-                {workspace.label}
-              </NavLink>
-            ) : null}
-          </nav>
-
-          <div className="pt-3 border-t border-outline-variant flex items-center justify-between gap-3">
-            {isAuthenticated && user ? (
-              <>
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="font-medium text-ink">{user.username}</span>
-                  <span className="rounded-full bg-surface-low px-2 py-0.5 text-xs text-ink-muted">
-                    {ROLE_LABELS[user.role]}
-                  </span>
+        <div className="flex items-center gap-1.5 md:hidden">
+          {!isAuthenticated && <Button asChild variant="ghost" size="sm" className="text-brand"><AuthLink mode="login">Sign in</AuthLink></Button>}
+          <Sheet
+            open={mobileOpen}
+            onOpenChange={setMobileOpen}
+            desktopBreakpoint={768}
+            title="Navigation menu"
+            header={<BrandMark />}
+            onCloseAutoFocus={(event) => {
+              if (handingOffToAuth.current) {
+                event.preventDefault();
+                handingOffToAuth.current = false;
+              }
+            }}
+            trigger={<Button variant="ghost" size="icon" className="size-11 md:hidden" aria-label="Open menu"><Menu className="size-5" aria-hidden="true" /></Button>}
+          >
+            <nav aria-label="Mobile" className="space-y-1.5">
+              {links.map(({ to, label, end }) => (
+                <NavLink key={to} to={to} end={end} onClick={closeMenu} className={({ isActive }) => `block rounded-lg px-3.5 py-3 text-sm font-medium ${isActive ? 'bg-brand-soft text-brand' : 'text-ink hover:bg-surface-low'}`}>{label}</NavLink>
+              ))}
+            </nav>
+            <div className="mt-auto space-y-3 pt-8">
+              {isAuthenticated && user ? (
+                <>
+                  <p className="px-1 text-sm text-ink-muted">{user.username}</p>
+                  <Button variant="subtle" className="w-full" onClick={() => { closeMenu(); logout(); }} leftIcon={<LogOut className="size-4" aria-hidden="true" />}>Log out</Button>
+                </>
+              ) : (
+                <div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
+                  <Button asChild variant="subtle"><AuthLink mode="login" onClick={openAuthFromMenu}>Sign in</AuthLink></Button>
+                  <Button asChild><AuthLink mode="register" onClick={openAuthFromMenu}>Create account</AuthLink></Button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false);
-                    logout();
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-3 py-1.5 text-xs font-medium text-ink-muted hover:text-ink"
-                >
-                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Log out</span>
-                </button>
-              </>
-            ) : (
-              <div className="flex w-full items-center gap-2">
-                <Link
-                  to="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 text-center px-4 py-2 rounded-lg border border-outline-variant text-sm font-medium text-ink hover:bg-surface-low"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  onClick={() => setMobileOpen(false)}
-                  className="flex-1 text-center px-4 py-2 rounded-lg bg-brand text-white text-sm font-medium hover:bg-brand-hover"
-                >
-                  Get Started
-                </Link>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </Sheet>
         </div>
-      ) : null}
+      </div>
     </header>
   );
 }

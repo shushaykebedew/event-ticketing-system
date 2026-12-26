@@ -15,11 +15,13 @@ import {
   type EventFormValues,
 } from '../schemas/eventSchemas';
 import type { EventWritePayload } from '../types';
+import { CoverImageField } from './CoverImageField';
 
 const EVENT_FIELDS = [
   'title',
   'slug',
   'description',
+  'cover_image',
   'venue_name',
   'venue_address',
   'starts_at',
@@ -45,6 +47,8 @@ export function EventForm({
   onSubmitPayload,
 }: EventFormProps) {
   const [formError, setFormError] = useState<string | null>(null);
+  const [coverImage, setCoverImage] = useState<File | null | undefined>();
+  const [coverError, setCoverError] = useState<string>();
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(
     Boolean(initialEvent),
   );
@@ -75,6 +79,7 @@ export function EventForm({
 
   async function onSubmit(values: EventFormValues) {
     setFormError(null);
+    setCoverError(undefined);
 
     const payload: EventWritePayload = {
       title: values.title,
@@ -89,6 +94,10 @@ export function EventForm({
       ticket_quantity: Number.parseInt(values.ticket_quantity, 10),
     };
 
+    if (coverImage !== undefined) {
+      payload.cover_image = coverImage;
+    }
+
     try {
       await onSubmitPayload(payload);
     } catch (error) {
@@ -96,7 +105,11 @@ export function EventForm({
         applyServerErrors(
           error,
           EVENT_FIELDS,
-          setError,
+          (field, fieldError) => {
+            // The photo is not a react-hook-form field.
+            if (field === 'cover_image') setCoverError(fieldError.message);
+            else setError(field as keyof EventFormValues, fieldError);
+          },
           'Unable to save event. Please try again.',
         ),
       );
@@ -137,6 +150,17 @@ export function EventForm({
           })}
         />
       </div>
+
+      <CoverImageField
+        currentUrl={initialEvent?.cover_image}
+        value={coverImage}
+        onChange={(value) => {
+          setCoverError(undefined);
+          setCoverImage(value);
+        }}
+        disabled={isDisabled}
+        error={coverError}
+      />
 
       <Textarea
         label="Description"

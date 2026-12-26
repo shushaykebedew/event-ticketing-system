@@ -154,19 +154,17 @@ export function OrganizerEventsPage() {
         className="flex flex-wrap items-center gap-2"
       >
         {(['all', 'published', 'draft', 'cancelled'] as const).map((tab) => (
-          <button
+          <Button
             key={tab}
-            type="button"
             role="tab"
             aria-selected={statusFilter === tab}
             onClick={() => setStatusFilter(tab)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-medium capitalize transition-colors duration-120 cursor-pointer ${statusFilter === tab
-              ? 'bg-navy text-white'
-              : 'bg-surface-card border border-outline-variant text-ink-muted hover:text-ink'
-              }`}
+            variant={statusFilter === tab ? 'primary' : 'outline'}
+            size="sm"
+            className="capitalize"
           >
             {tab}
-          </button>
+          </Button>
         ))}
       </div>
 

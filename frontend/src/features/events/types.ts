@@ -9,6 +9,7 @@ export interface PublicEvent {
   title: string;
   slug: string;
   description: string;
+  cover_image: string | null;
   venue_name: string;
   venue_address: string;
   starts_at: string;

@@ -114,9 +114,10 @@ export function UsersPage() {
 
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
         <SearchInput
+          className="flex-1"
           value={searchQuery}
-          onChange={setSearchQuery}
-          label="Search users"
+          onValueChange={setSearchQuery}
+          ariaLabel="Search users"
           placeholder="Search users by name, username, or email..."
         />
         {isSystemAdmin ? (

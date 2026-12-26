@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import type { ReactNode } from 'react';
+import { cn } from '../../lib/utils';
 
 export interface DropdownItem {
   label: string;
@@ -13,73 +15,19 @@ interface DropdownProps {
   align?: 'left' | 'right';
 }
 
-export function Dropdown({
-  trigger,
-  items,
-  align = 'right',
-}: DropdownProps) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) {
-      return;
-    }
-
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
-      ) {
-        setOpen(false);
-      }
-    }
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setOpen(false);
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open]);
-
+export function Dropdown({ trigger, items, align = 'right' }: DropdownProps) {
   return (
-    <div ref={containerRef} className="relative inline-block">
-      <div onClick={() => setOpen((prev) => !prev)}>{trigger}</div>
-      {open ? (
-        <div
-          role="menu"
-          className={`absolute z-40 mt-2 w-56 rounded-xl border border-outline-variant bg-surface-card py-1.5 shadow-md ${
-            align === 'right' ? 'right-0' : 'left-0'
-          }`}
-        >
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content data-slot="dropdown-menu-content" align={align === 'right' ? 'end' : 'start'} sideOffset={8} className="z-[60] w-56 rounded-lg border border-outline-variant bg-surface-card p-1 shadow-md outline-none">
           {items.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                item.onSelect();
-              }}
-              className={`w-full flex items-center gap-2.5 px-4 py-2 text-left text-sm transition-colors duration-120 cursor-pointer ${
-                item.variant === 'danger'
-                  ? 'text-[#B91C1C] hover:bg-[#FEE2E2]/50'
-                  : 'text-ink hover:bg-surface-low'
-              }`}
-            >
-              {item.icon}
-              <span>{item.label}</span>
-            </button>
+            <DropdownMenu.Item key={item.label} onSelect={item.onSelect} className={cn('flex cursor-pointer select-none items-center gap-2.5 rounded-md px-3 py-2 text-sm outline-none transition-colors data-highlighted:bg-surface-low', item.variant === 'danger' ? 'text-red-700 data-highlighted:bg-red-50' : 'text-ink')}>
+              {item.icon}<span>{item.label}</span>
+            </DropdownMenu.Item>
           ))}
-        </div>
-      ) : null}
-    </div>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }

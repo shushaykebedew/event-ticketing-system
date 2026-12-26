@@ -21,14 +21,14 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
             id={checkboxId}
             type="checkbox"
             aria-invalid={Boolean(error)}
-            className={`mt-0.5 h-4 w-4 rounded border-outline-variant text-brand focus:ring-brand disabled:cursor-not-allowed ${className}`}
+            className={`mt-0.5 size-4 shrink-0 accent-[var(--primary)] disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
             {...props}
           />
           <span className="text-[13px] leading-[19px] text-ink-muted">
             {label}
           </span>
         </label>
-        {error ? <p className="text-[13px] text-[#B91C1C]">{error}</p> : null}
+        {error ? <p className="text-[13px] text-red-700">{error}</p> : null}
       </div>
     );
   },

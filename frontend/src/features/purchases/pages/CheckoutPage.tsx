@@ -118,7 +118,7 @@ export function CheckoutPage() {
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-ink-muted">Transaction Ref</span>
-                <span className="font-mono text-xs text-ink">
+                <span className="min-w-0 break-all text-right font-mono text-xs text-ink">
                   {paymentResult.transaction_reference}
                 </span>
               </div>
@@ -188,7 +188,7 @@ export function CheckoutPage() {
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-ink-muted">Transaction Ref</span>
-                <span className="font-mono text-xs text-ink">
+                <span className="min-w-0 break-all text-right font-mono text-xs text-ink">
                   {paymentResult.transaction_reference}
                 </span>
               </div>

@@ -91,7 +91,7 @@ export function OrganizerDashboardPage() {
                   {totalEvents}
                 </div>
                 <p className="text-xs text-ink-muted tabular-nums">
-                  {publishedCount} published · {draftCount} drafts ·{' '}
+                  {publishedCount} published · {draftCount} {draftCount === 1 ? 'draft' : 'drafts'} ·{' '}
                   {cancelledCount} cancelled
                 </p>
               </CardContent>
