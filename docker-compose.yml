@@ -35,6 +35,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-event_ticketing_dev_password}
       DB_HOST: db
       DB_PORT: 5432
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-10/min}
     volumes:
       - media_data:/app/backend/media
     ports:

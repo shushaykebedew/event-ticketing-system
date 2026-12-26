@@ -130,7 +130,17 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    # Proxies in front of Django. With 0, rate limits use the connecting address
+    # and ignore X-Forwarded-For, which a client can forge.
+    "NUM_PROXIES": int(os.getenv("NUM_PROXIES", "0")),
 }
+
+# Sign-in attempts allowed per client address. Counts are kept in each server
+# process; several processes would need a shared cache.
+LOGIN_RATE_LIMIT = os.getenv("LOGIN_RATE_LIMIT", "10/min")
+if "test" in sys.argv:
+    # Every test client shares one address; the limit has its own tests.
+    LOGIN_RATE_LIMIT = None
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "Event Ticketing API",

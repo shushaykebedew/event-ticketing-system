@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.db.models import ProtectedError
 from rest_framework import generics, status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import Throttled, ValidationError
 from rest_framework.filters import SearchFilter
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -19,6 +19,7 @@ from apps.accounts.serializers import (
     CurrentUserSerializer,
     ProfileUpdateSerializer,
 )
+from apps.accounts.throttles import LoginRateThrottle
 
 User = get_user_model()
 
@@ -30,6 +31,17 @@ class RegisterView(generics.CreateAPIView):
 
 class LoginView(TokenObtainPairView):
     permission_classes = [AllowAny]
+    throttle_classes = [LoginRateThrottle]
+
+    def throttled(self, request, wait):
+        seconds = int(wait or 0) + 1
+        error = Throttled(
+            detail=f"Too many sign-in attempts. Try again in {seconds} seconds."
+        )
+        # Set afterwards: passing it in appends DRF's own wording to the message,
+        # but it is still needed for the Retry-After header.
+        error.wait = wait
+        raise error
 
 
 class RefreshTokenView(TokenRefreshView):
