@@ -55,6 +55,7 @@ class Event(models.Model):
     title = models.CharField(max_length=160)
     slug = models.SlugField(max_length=180, unique=True)
     description = models.TextField()
+    cover_image = models.ImageField(upload_to="event_covers/", blank=True)
 
     venue_name = models.CharField(max_length=200)
     venue_address = models.CharField(max_length=255)

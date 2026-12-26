@@ -2,13 +2,15 @@
 from datetime import timedelta
 from decimal import Decimal
 
+import shutil
+import tempfile
 from io import StringIO
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
@@ -775,8 +777,17 @@ class EventCapacityUpdateTests(APITestCase):
 
 
 class SeedSampleDataCommandTests(TestCase):
+    def setUp(self):
+        # Seeding copies photos; keep them out of the real media folder.
+        media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, media, ignore_errors=True)
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        self.addCleanup(override.disable)
+
     def test_seed_sample_data_is_idempotent_and_creates_published_events(self):
         call_command("seed_sample_data", stdout=StringIO())
+        self.assertFalse(Event.objects.filter(cover_image="").exists())
         first_event_count = Event.objects.count()
         published_count = Event.objects.filter(
             status=Event.Status.PUBLISHED
@@ -792,6 +803,9 @@ class SeedSampleDataCommandTests(TestCase):
 
         call_command("seed_sample_data", stdout=StringIO())
         self.assertEqual(Event.objects.count(), first_event_count)
+        # Three tickets sold once, one of them already through the door.
+        self.assertEqual(Ticket.objects.count(), 3)
+        self.assertEqual(CheckIn.objects.count(), 1)
 
 
 class OrganizerMetricsAPITests(APITestCase):

@@ -6,6 +6,12 @@ from apps.events.models import Event
 from apps.tickets.models import Purchase, Ticket
 
 
+def _delete_file_on_commit(event: Event, name: str) -> None:
+    """Remove a replaced photo only once the change is saved for good."""
+    storage = event.cover_image.storage
+    transaction.on_commit(lambda: storage.delete(name))
+
+
 def create_event(*, organizer, validated_data: dict) -> Event:
     """Create a new draft event owned by the given organizer."""
     event_data = dict(validated_data)
@@ -43,6 +49,7 @@ def update_event(*, event: Event, validated_data: dict) -> Event:
             }
         )
 
+    previous_cover = locked_event.cover_image.name
     protected_fields = {"organizer", "status", "published_at"}
     update_fields = []
 
@@ -55,6 +62,9 @@ def update_event(*, event: Event, validated_data: dict) -> Event:
     if update_fields:
         update_fields.append("updated_at")
         locked_event.save(update_fields=update_fields)
+
+    if previous_cover and locked_event.cover_image.name != previous_cover:
+        _delete_file_on_commit(locked_event, previous_cover)
 
     return locked_event
 
@@ -127,4 +137,7 @@ def delete_event(*, event: Event) -> None:
             "Cannot delete an event that has purchases or issued tickets. "
             "Cancel the event instead."
         )
+    cover = locked_event.cover_image.name
     locked_event.delete()
+    if cover:
+        _delete_file_on_commit(locked_event, cover)

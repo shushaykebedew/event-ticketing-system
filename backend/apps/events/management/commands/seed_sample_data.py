@@ -1,40 +1,49 @@
 from datetime import timedelta
 from decimal import Decimal
+from pathlib import Path
 
 from django.contrib.auth import get_user_model
+from django.core.files import File
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from apps.checkins.services.checkin_service import check_in_ticket
 from apps.events.models import Event
+from apps.tickets.models import Purchase
+from apps.tickets.services.payment_service import process_simulated_payment
+from apps.tickets.services.purchase_service import create_purchase
 
 User = get_user_model()
+
+# One photo per sample event, named after its slug.
+SEED_IMAGES = Path(__file__).resolve().parents[2] / "seed_images"
 
 DEMO_USERS = (
     {
         "username": "demo_organizer",
-        "email": "organizer.demo@eventra.local",
+        "email": "organizer.demo@ets.local",
         "first_name": "Selam",
         "last_name": "Tesfaye",
         "role": User.Role.ORGANIZER,
     },
     {
         "username": "demo_attendee",
-        "email": "attendee.demo@eventra.local",
+        "email": "attendee.demo@ets.local",
         "first_name": "Dawit",
         "last_name": "Bekele",
         "role": User.Role.ATTENDEE,
     },
     {
         "username": "demo_door_staff",
-        "email": "doorstaff.demo@eventra.local",
+        "email": "doorstaff.demo@ets.local",
         "first_name": "Hanna",
         "last_name": "Girma",
         "role": User.Role.DOOR_STAFF,
     },
     {
         "username": "demo_admin",
-        "email": "admin.demo@eventra.local",
+        "email": "admin.demo@ets.local",
         "first_name": "System",
         "last_name": "Admin",
         "role": User.Role.ORGANIZER,
@@ -167,6 +176,26 @@ def _sample_events(today):
     )
 
 
+def _sell_sample_tickets(users):
+    """Give the demo attendee tickets, one already used, so no screen starts empty."""
+    attendee = users["demo_attendee"]
+    event = Event.objects.get(slug="addis-acoustic-jazz-evening")
+    if (
+        Purchase.objects.filter(attendee=attendee, event=event).exists()
+        or event.status != Event.Status.PUBLISHED
+        or event.has_ended
+    ):
+        return
+
+    purchase = create_purchase(attendee=attendee, event_id=event.pk, quantity=3)
+    process_simulated_payment(attendee=attendee, purchase_id=purchase.pk)
+    check_in_ticket(
+        staff=users["demo_door_staff"],
+        ticket_code=purchase.tickets.order_by("pk").first().code,
+        event_id=event.pk,
+    )
+
+
 class Command(BaseCommand):
     help = "Seed deterministic demo accounts and sample events for local development."
 
@@ -211,6 +240,13 @@ class Command(BaseCommand):
             if created:
                 created_events += 1
             event.door_staff.add(users["demo_door_staff"])
+
+            photo = SEED_IMAGES / f"{event.slug}.jpg"
+            if not event.cover_image and photo.exists():
+                with photo.open("rb") as handle:
+                    event.cover_image.save(photo.name, File(handle))
+
+        _sell_sample_tickets(users)
 
         self.stdout.write(
             self.style.SUCCESS(

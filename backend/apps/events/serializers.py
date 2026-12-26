@@ -15,7 +15,12 @@ def _validate_non_blank(value: str, field_label: str) -> str:
     return stripped
 
 
+MAX_COVER_IMAGE_BYTES = 5 * 1024 * 1024
+COVER_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
+
+
 class EventSerializer(serializers.ModelSerializer):
+    cover_image = serializers.ImageField(required=False, allow_null=True)
     organizer_username = serializers.CharField(
         source="organizer.username",
         read_only=True,
@@ -31,6 +36,7 @@ class EventSerializer(serializers.ModelSerializer):
             "title",
             "slug",
             "description",
+            "cover_image",
             "venue_name",
             "venue_address",
             "starts_at",
@@ -60,6 +66,16 @@ class EventSerializer(serializers.ModelSerializer):
         if sold is None:
             sold = event.tickets.count()
         return event.ticket_quantity - sold
+
+    def validate_cover_image(self, value):
+        if value is None:
+            return ""
+        if value.size > MAX_COVER_IMAGE_BYTES:
+            raise serializers.ValidationError("Photo must be 5 MB or smaller.")
+        # Set by ImageField after Pillow has opened the file.
+        if value.image.format not in COVER_IMAGE_FORMATS:
+            raise serializers.ValidationError("Photo must be a JPG, PNG or WebP.")
+        return value
 
     def validate_title(self, value: str) -> str:
         return _validate_non_blank(value, "Title")

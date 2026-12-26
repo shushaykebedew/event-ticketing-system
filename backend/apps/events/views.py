@@ -152,7 +152,9 @@ class EventActionView(OwnedEventView):
         raise NotImplementedError
 
     def post(self, request, slug):
-        return Response(EventSerializer(self.perform_action(self.get_event())).data)
+        event = self.perform_action(self.get_event())
+        # The request lets the serializer return an absolute photo URL.
+        return Response(EventSerializer(event, context={"request": request}).data)
 
 
 class EventPublishView(EventActionView):

@@ -6,3 +6,4 @@
 **/*.py[cod]
 **/.env
 backend/staticfiles
+backend/media
