@@ -15,6 +15,9 @@ import { Toast } from '../../../components/ui/Toast';
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// How long the camera can go without reading anything before we offer help.
+const NO_READ_HINT_MS = 30_000;
+
 interface QrScannerPanelProps {
   isVerifying: boolean;
   disabled: boolean;
@@ -36,6 +39,9 @@ export function QrScannerPanel({
   const [isScanningFile, setIsScanningFile] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
 
+  const [showNoReadHint, setShowNoReadHint] = useState(false);
+
+  const lastReadAtRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const isVerifyingRef = useRef(isVerifying);
@@ -53,6 +59,22 @@ export function QrScannerPanel({
   useEffect(() => {
     lastScannedCodeRef.current = null;
   }, [resetSignal]);
+
+  useEffect(() => {
+    if (!isScanning) {
+      return;
+    }
+    lastReadAtRef.current = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - lastReadAtRef.current >= NO_READ_HINT_MS) {
+        setShowNoReadHint(true);
+      }
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+      setShowNoReadHint(false);
+    };
+  }, [isScanning]);
 
   const stopScanner = useCallback(async () => {
     const scanner = scannerRef.current;
@@ -111,11 +133,20 @@ export function QrScannerPanel({
         },
         (decodedText) => {
           const candidate = decodedText.trim();
-          if (
-            isVerifyingRef.current ||
-            !UUID_REGEX.test(candidate) ||
-            lastScannedCodeRef.current === candidate
-          ) {
+          lastReadAtRef.current = Date.now();
+          setShowNoReadHint(false);
+          if (isVerifyingRef.current) {
+            return;
+          }
+          if (!UUID_REGEX.test(candidate)) {
+            // Say so, otherwise the camera looks like it never read anything.
+            setCameraError(
+              'This QR code is not a ticket. Scan the QR code on the attendee’s pass.',
+            );
+            return;
+          }
+          setCameraError(null);
+          if (lastScannedCodeRef.current === candidate) {
             return;
           }
 
@@ -258,6 +289,14 @@ export function QrScannerPanel({
       </div>
 
       {cameraError ? <Toast variant="warning" message={cameraError} /> : null}
+
+      {showNoReadHint && !isVerifying ? (
+        <p role="status" className="text-sm text-slate-300">
+          Can&rsquo;t read a code? Hold it steady inside the frame, lower the
+          phone&rsquo;s screen brightness, or enter the ticket UUID manually
+          below.
+        </p>
+      ) : null}
 
       <div id={`${scannerElementId}-file`} className="hidden" />
 
