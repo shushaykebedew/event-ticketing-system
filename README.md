@@ -1,6 +1,6 @@
-# Eventra — Event Ticketing System
+# Event Ticketing System (ETS)
 
-Eventra is a full-stack event ticketing, simulated payment, digital ticket issuance, and single-use gate check-in platform built with **Django REST Framework**, **React + TypeScript**, and **PostgreSQL**.
+ETS is a full-stack event ticketing, simulated payment, digital ticket issuance, and single-use gate check-in platform built with **Django REST Framework**, **React + TypeScript**, and **PostgreSQL**.
 
 ---
 
@@ -28,6 +28,7 @@ The platform supports the end-to-end event lifecycle across three distinct user 
 - Organizer dashboard (`/organizer/dashboard`) showing owned event counts, configured capacity, tickets sold, and checked-in admissions (`GET /api/events/mine/summary/`).
 - Event management table (`/organizer/events`) with status filtering (`all`, `published`, `draft`, `cancelled`) and draft publication (`POST /api/events/{slug}/publish/`).
 - Door staff assignment per event (**Staff** on the events table).
+- Event photos: add, replace or remove one per event on the create and edit screens (JPG, PNG or WebP, up to 5 MB). Uploads are saved in `backend/media/` and served by Django only while `DEBUG` is on; a production deployment needs its web server or object storage to serve them. Sample event photos are from [Unsplash](https://unsplash.com/license).
 - Event creation (`/organizer/events/new`) and editing (`/organizer/events/:slug/edit`) with React Hook Form + Zod validation and server-side capacity-invariant protection.
 
 ### Door Staff
@@ -47,8 +48,9 @@ Every list is paginated (20 per page), with search, filtering and sorting done o
 | Layer | Technology |
 |---|---|
 | Backend | Python 3.13, Django 5.2, Django REST Framework 3.18, SimpleJWT 5.5, drf-spectacular |
-| Frontend | React 19, TypeScript (strict), Vite 8, Tailwind CSS 4, React Router 7, TanStack Query 5, Axios, React Hook Form, Zod, Lucide React, `qrcode.react`, `html5-qrcode` |
+| Frontend | React 19, TypeScript (strict), Vite 8, Tailwind CSS 4, React Router 7, TanStack Query 5, Axios, React Hook Form, Zod, Lucide React, `qrcode.react`, `html5-qrcode`, Radix UI (dialogs and menus), GSAP (animation) |
 | Database | PostgreSQL 16 (`psycopg` 3) |
+| Images | Pillow (upload validation) |
 | Containers | Docker Compose (`postgres:16-alpine`, `python:3.13-slim`, `node:24-alpine` + `nginx:1.27-alpine`) |
 
 ---
@@ -77,7 +79,7 @@ event-ticketing-system/
 ├── frontend/
 │   ├── src/
 │   │   ├── app/               # Layouts, providers, router
-│   │   ├── components/ui/     # Shared Eventra UI primitives
+│   │   ├── components/ui/     # Shared ETS UI primitives
 │   │   ├── features/          # auth, events, purchases, tickets, organizer, checkins, users, admin
 │   │   ├── lib/api/           # Axios client, token storage, error normalization
 │   │   ├── styles/            # Tailwind v4 @theme tokens
@@ -154,16 +156,28 @@ PostgreSQL is required (database-level `CheckConstraint`s, `select_for_update()`
 ## 10. Docker Compose Setup
 
 ```bash
-cp .env.example .env
 docker compose up --build
 ```
 
+No `.env` file is needed for a local demo; copy `.env.example` to `.env` to change ports or credentials. Stop anything already using ports `5432`, `8000` or `5173` first (or set `DB_PORT` for the database).
+
 Services started:
 - `db` (`postgres:16-alpine` on port `5432` with `postgres_data` volume and `pg_isready` healthcheck)
-- `backend` (runs migrations, seeds demo data idempotently, and serves Django on port `8000`)
+- `backend` (runs migrations, seeds demo data idempotently, and serves Django on port `8000`; photos are kept in the `media_data` volume)
 - `frontend` (builds Vite production bundle and serves via Nginx on port `5173`)
 
-> **Note:** Docker is not installed in the assessment build environment where this repository was authored, so `docker compose up --build` runtime execution remains to be verified in a Docker-enabled environment.
+Open `http://localhost:5173`. Run the backend tests inside the stack with `docker compose exec backend python manage.py test apps`.
+
+### CI/CD
+
+`.github/workflows/ci-cd.yml` runs on every push to `main` and every pull request:
+
+1. Backend system check, migration check and tests against PostgreSQL 16.
+2. Frontend lint, tests and production build.
+3. Docker Compose smoke test: builds the whole stack, then checks the API, a sample photo, the web app and a demo login.
+4. On `main` only, publishes `-backend` and `-frontend` images to GitHub Container Registry, tagged `latest` and with the commit SHA.
+
+Delivery stops at the registry because there is no hosting target yet. The published images are **demo images** (development server, demo accounts with public passwords) and must not be exposed to the internet.
 
 ---
 
@@ -179,12 +193,12 @@ python backend/manage.py seed_sample_data
 
 | Role | Username | Password | Email |
 |---|---|---|---|
-| **Attendee** | `demo_attendee` | `DemoPass123!` | `attendee.demo@eventra.local` |
-| **Organizer** | `demo_organizer` | `DemoPass123!` | `organizer.demo@eventra.local` |
-| **Door Staff** | `demo_door_staff` | `DemoPass123!` | `doorstaff.demo@eventra.local` |
-| **System Admin** | `demo_admin` | `DemoPass123!` | `admin.demo@eventra.local` |
+| **Attendee** | `demo_attendee` | `DemoPass123!` | `attendee.demo@ets.local` |
+| **Organizer** | `demo_organizer` | `DemoPass123!` | `organizer.demo@ets.local` |
+| **Door Staff** | `demo_door_staff` | `DemoPass123!` | `doorstaff.demo@ets.local` |
+| **System Admin** | `demo_admin` | `DemoPass123!` | `admin.demo@ets.local` |
 
-The command also creates 6 published sample events and 1 draft event owned by `demo_organizer`. It uses `get_or_create` and does not overwrite existing users or passwords.
+The command also creates 6 published sample events and 1 draft event owned by `demo_organizer`. It also buys `demo_attendee` three tickets for the jazz evening and checks one in, so the ticket wallet, dashboard and door refusal can be tried at once. Running it again does not overwrite existing users or passwords, or sell more tickets.
 
 ---
 
@@ -229,6 +243,9 @@ Interactive documentation is served at `http://localhost:8000/api/docs/` (schema
 7. **Door staff work only their assigned events:** check-in returns `403` for any other event, before the ticket code is looked up, so codes cannot be probed. Events start with nobody assigned (the seed command assigns `demo_door_staff` to the sample events).
 8. **No automatic refunds or purchase expiry (deliberate):** see the next section.
 9. **Server-Authoritative Identity & Pricing:** Public registration forces `role=attendee`; `Purchase.save()` computes `total_amount` using `Decimal` arithmetic from the snapshotted `event.ticket_price`.
+10. **Django REST Framework rather than Gin:** its ORM gives row locking and database constraints, which the two concurrency rules rest on, and authentication, permissions and migrations come built in.
+11. **The database enforces the rules, not the screen:** the frontend hides what a role cannot do for convenience only; every check is repeated by the API.
+12. **Uploaded photos on local disk:** the simplest thing that works under Compose. Uploads are limited to 5 MB JPG, PNG or WebP and opened with Pillow before being saved.
 
 ---
 
@@ -238,24 +255,41 @@ Interactive documentation is served at `http://localhost:8000/api/docs/` (schema
 - **Unpaid purchases never expire.** A `pending` purchase holds no inventory, so it cannot block other buyers. It can be paid later while the event is still on sale and has capacity, at the price recorded when it was created. An administrator can delete it.
 - **Token Revocation:** Logout is client-side; refresh-token rotation and blacklisting are not enabled. Tokens live in `localStorage`.
 - **No purchase-history page** for attendees.
-- **No event images or categories.**
-- **Frontend tests are a small set** covering check-in, checkout, directory paging and route guards. Business rules are covered by the backend suite.
+- **No event categories**, so there is no category filter.
+- **Photos are served by Django only while `DEBUG` is on**, and are not resized.
+- **Frontend tests are a small set** covering check-in, checkout, directory paging and route guards. There are no committed end-to-end browser tests. Business rules are covered by the backend suite.
 - **Development server in Compose:** the backend container runs `runserver` and seeds demo accounts; it is not a production deployment.
 
 ---
 
 ## 16. Production-Readiness Priorities
 
-### One Week to Production-Ready
-1. **Production serving and settings:** Gunicorn/WhiteNoise, HTTPS/HSTS, `DEBUG=False`, and no demo seeding. Without this it cannot safely be exposed.
-2. **Real Payment Gateway & Webhooks:** Replace `process_simulated_payment` with an idempotent payment provider integration (signed webhooks + server-side verification).
-3. **JWT Rotation, Blacklisting & HttpOnly Cookies:** Enable `ROTATE_REFRESH_TOKENS`, `BLACKLIST_AFTER_ROTATION`, a server-side `/api/auth/logout/` endpoint, and `HttpOnly` cookie transport to mitigate XSS token theft.
-4. **Rate Limiting & Error Monitoring:** Add `ScopedRateThrottle` on auth/purchase/check-in endpoints, and structured logging + Sentry.
-5. **CI/CD & Automated E2E:** Run PostgreSQL tests, frontend tests, `eslint`, `tsc`, `vite build`, and Playwright smoke tests on every pull request.
+In order of priority.
 
-### Three Months to Production-Ready
-1. **Short-Lived Inventory Holds (Redis/DB TTL):** Add timed checkout reservations (e.g., 10-minute hold) with automatic expiration so attendees do not lose seats mid-checkout.
-2. **Tiered Ticketing & Dynamic Pricing:** Support multiple ticket tiers (GA, VIP, Early Bird), promo codes, and gateway refunds for cancellations.
-3. **Full Organizer Analytics & CSV Exports:** Add time-series sales revenue, attendee manifests, and downloadable check-in/financial audit reports.
-4. **Email & Calendar Delivery:** Asynchronous Celery/worker queue for transactional ticket PDF/QR email delivery and reminders.
-5. **Observability, Load Testing & Multi-Gate Sync:** Prometheus/OpenTelemetry metrics, k6 load testing for flash-sale spikes, and offline-resilient door-staff check-in sync.
+### One week to make it production-ready
+
+| # | What | Why |
+|---|---|---|
+| 1 | Gunicorn behind Nginx, HTTPS, `DEBUG=False`, secrets from the environment, no demo seeding | The current setup leaks error details and has public passwords; nothing else matters until this is fixed |
+| 2 | Object storage for photos, and automated, restore-tested database backups | Photos stop being served with `DEBUG` off, and sold tickets must survive a lost server |
+| 3 | Real payment provider with signed, idempotent webhooks | No money can be taken without it, and repeated callbacks must not issue tickets twice |
+| 4 | Refresh-token rotation and revocation, tokens in `HttpOnly` cookies | A stolen token currently stays usable after logout |
+| 5 | Rate limits on login, purchase and check-in | Stops password guessing and ticket-code probing |
+| 6 | Structured logs, error tracking and uptime alerts | A failing door on event night has to be noticed within minutes |
+| 7 | Deploy step in CI/CD with a staging environment and rollback | Fixes must reach production safely and be reversible |
+
+### Three months to make it production-ready
+
+Everything in the week above, then:
+
+| # | What | Why |
+|---|---|---|
+| 1 | Timed ticket holds during checkout, with expiry | Buyers should not lose a ticket while paying |
+| 2 | Refunds, including automatic ones when an event is cancelled | Cancelling currently leaves money to be returned by hand |
+| 3 | Email delivery of tickets and reminders through a task queue | Attendees need their QR code without signing in at the door |
+| 4 | Offline-capable check-in with syncing between gates | Venue connectivity is unreliable, and queues cannot wait for it |
+| 5 | Load testing for ticket release spikes, then caching and connection pooling | Row locks serialise buyers of one event; the limit should be known before a sell-out |
+| 6 | Audit log, personal data retention and account recovery | Needed for disputes, privacy obligations and support |
+| 7 | Ticket tiers, promo codes and categories | What organizers ask for once the basics are dependable |
+| 8 | Sales reports and CSV exports | Organizers need to reconcile takings and attendance |
+| 9 | Accessibility audit and Amharic localisation | Opens the product to more of its likely users |
