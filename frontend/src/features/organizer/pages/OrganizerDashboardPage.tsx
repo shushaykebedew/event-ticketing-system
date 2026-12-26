@@ -14,6 +14,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { ErrorState } from '../../../components/ui/ErrorState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Skeleton } from '../../../components/ui/Skeleton';
+import { StatCard } from '../components/StatCard';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { EventStatusBadge } from '../../events/components/EventStatusBadge';
 import {
@@ -80,76 +81,28 @@ export function OrganizerDashboardPage() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card>
-              <CardContent className="space-y-2">
-                <div className="flex items-center justify-between text-ink-muted">
-                  <span className="text-xs font-medium">Total Events</span>
-                  <Calendar className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div className="text-2xl font-bold text-ink tabular-nums">
-                  {totalEvents}
-                </div>
-                <p className="text-xs text-ink-muted tabular-nums">
-                  {publishedCount} published · {draftCount} {draftCount === 1 ? 'draft' : 'drafts'} ·{' '}
-                  {cancelledCount} cancelled
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="space-y-2">
-                <div className="flex items-center justify-between text-ink-muted">
-                  <span className="text-xs font-medium">
-                    Configured Capacity
-                  </span>
-                  <Users className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div className="text-2xl font-bold text-ink tabular-nums">
-                  {totalCapacity.toLocaleString('en-US')}
-                </div>
-                <p className="text-xs text-ink-muted">
-                  Across all owned events
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="space-y-2">
-                <div className="flex items-center justify-between text-ink-muted">
-                  <span className="text-xs font-medium">Tickets Sold</span>
-                  <Ticket className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div className="text-2xl font-bold text-ink tabular-nums">
-                  {totalTicketsSold.toLocaleString('en-US')}
-                </div>
-                <p className="text-xs text-ink-muted tabular-nums">
-                  Issued across {totalEvents} owned{' '}
-                  {totalEvents === 1 ? 'event' : 'events'}
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardContent className="space-y-2">
-                <div className="flex items-center justify-between text-ink-muted">
-                  <span className="text-xs font-medium">
-                    Checked-In Admissions
-                  </span>
-                  <QrCode className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <div className="text-2xl font-bold text-ink tabular-nums">
-                  {totalCheckedIn.toLocaleString('en-US')}
-                  <span className="text-sm font-normal text-ink-muted">
-                    {' '}
-                    / {totalTicketsSold.toLocaleString('en-US')}
-                  </span>
-                </div>
-                <p className="text-xs text-ink-muted">
-                  Verified gate admissions
-                </p>
-              </CardContent>
-            </Card>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Total Events"
+              icon={Calendar}
+              value={totalEvents}
+              note={`${publishedCount} published · ${draftCount} ${draftCount === 1 ? 'draft' : 'drafts'} · ${cancelledCount} cancelled`}
+            />
+            <StatCard label="Configured Capacity" icon={Users} value={totalCapacity} note="Across all owned events" />
+            <StatCard
+              label="Tickets Sold"
+              icon={Ticket}
+              value={totalTicketsSold}
+              note={`Issued across ${totalEvents} owned ${totalEvents === 1 ? 'event' : 'events'}`}
+              progress={{ part: totalTicketsSold, whole: totalCapacity, label: 'of capacity sold' }}
+            />
+            <StatCard
+              label="Checked-In Admissions"
+              icon={QrCode}
+              value={totalCheckedIn}
+              note="Verified gate admissions"
+              progress={{ part: totalCheckedIn, whole: totalTicketsSold, label: 'of sold tickets admitted' }}
+            />
           </div>
 
           <Card>
@@ -185,44 +138,44 @@ export function OrganizerDashboardPage() {
                 />
               </CardContent>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="border-b border-outline-variant bg-surface-low text-xs font-medium text-ink-muted">
+              <div className="table-shell">
+                <table className="data-table">
+                  <thead>
                     <tr>
-                      <th className="px-6 py-3">Event</th>
-                      <th className="px-6 py-3">Date</th>
-                      <th className="px-6 py-3">Status</th>
-                      <th className="px-6 py-3">Price</th>
-                      <th className="px-6 py-3">Sold / Cap</th>
-                      <th className="px-6 py-3">Checked In</th>
-                      <th className="px-6 py-3 text-right">Action</th>
+                      <th>Event</th>
+                      <th>Date</th>
+                      <th>Status</th>
+                      <th>Price</th>
+                      <th>Sold / Cap</th>
+                      <th>Checked In</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-outline-variant">
+                  <tbody>
                     {recentEvents.map((event) => (
-                      <tr key={event.id} className="hover:bg-surface-low/50">
-                        <td className="px-6 py-3.5 font-medium text-ink">
+                      <tr key={event.id}>
+                        <td data-label="Event" className="font-medium text-ink">
                           {event.title}
                         </td>
-                        <td className="px-6 py-3.5 text-ink-muted tabular-nums">
+                        <td data-label="Date" className="text-ink-muted tabular-nums">
                           {formatEventDate(event.starts_at)}
                         </td>
-                        <td className="px-6 py-3.5">
+                        <td data-label="Status">
                           <EventStatusBadge status={event.status} />
                         </td>
-                        <td className="px-6 py-3.5 text-ink tabular-nums">
+                        <td data-label="Price" className="text-ink tabular-nums">
                           {formatTicketPrice(
                             event.ticket_price,
                             event.currency,
                           )}
                         </td>
-                        <td className="px-6 py-3.5 text-ink-muted tabular-nums">
+                        <td data-label="Sold / Cap" className="text-ink-muted tabular-nums">
                           {event.tickets_sold} / {event.ticket_quantity}
                         </td>
-                        <td className="px-6 py-3.5 text-ink-muted tabular-nums">
+                        <td data-label="Checked In" className="text-ink-muted tabular-nums">
                           {event.checked_in_count}
                         </td>
-                        <td className="px-6 py-3.5 text-right">
+                        <td data-label="Actions">
                           <Link
                             to={`/organizer/events/${event.slug}/edit`}
                             className="text-xs font-medium text-brand hover:underline"

@@ -57,24 +57,24 @@ export function CheckInsPanel({ search, onResult }: CheckInsPanelProps) {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-outline-variant bg-surface-low text-xs font-medium text-ink-muted">
+          <div className="table-shell">
+            <table className="data-table">
+              <thead>
                 <tr>
-                  <th className="px-6 py-3">Ticket Code</th>
-                  <th className="px-6 py-3">Attendee</th>
-                  <th className="px-6 py-3">Event</th>
-                  <th className="px-6 py-3">Checked In By</th>
-                  <th className="px-6 py-3 text-right">Actions</th>
+                  <th>Ticket Code</th>
+                  <th>Attendee</th>
+                  <th>Event</th>
+                  <th>Checked In By</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody>
                 {records.map((c) => (
-                  <tr key={c.id} className="hover:bg-surface-low/50">
-                    <td className="px-6 py-4 font-mono text-xs text-ink">
+                  <tr key={c.id}>
+                    <td data-label="Ticket Code" className="font-mono text-xs text-ink">
                       {c.ticket_code}
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Attendee">
                       <div className="font-medium text-ink">
                         @{c.attendee_username}
                       </div>
@@ -82,16 +82,16 @@ export function CheckInsPanel({ search, onResult }: CheckInsPanelProps) {
                         {c.attendee_email}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-ink">
+                    <td data-label="Event" className="text-ink">
                       <div className="font-medium">{c.event_title}</div>
                       <div className="text-xs text-ink-muted tabular-nums">
                         {formatEventShortDateTime(c.checked_in_at)}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-ink-muted">
+                    <td data-label="Checked In By" className="text-ink-muted">
                       @{c.checked_in_by_username}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td data-label="Actions">
                       <div className="inline-flex items-center gap-3">
                         <RowAction
                           icon={Eye}

@@ -147,22 +147,22 @@ export function UsersPage() {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-outline-variant bg-surface-low text-xs font-medium text-ink-muted">
+          <div className="table-shell">
+            <table className="data-table">
+              <thead>
                 <tr>
-                  <th className="px-6 py-3">User</th>
-                  <th className="px-6 py-3">Role</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Joined</th>
-                  <th className="px-6 py-3 text-right">Actions</th>
+                  <th>User</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Joined</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody>
                 {users.map((u) => {
                   return (
-                    <tr key={u.id} className="hover:bg-surface-low/50">
-                      <td className="px-6 py-4">
+                    <tr key={u.id}>
+                      <td data-label="User">
                         <div className="font-medium text-ink">
                           {fullName(u) || u.username}
                         </div>
@@ -170,16 +170,16 @@ export function UsersPage() {
                           @{u.username} · {u.email}
                         </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td data-label="Role">
                         <RoleBadges user={u} />
                       </td>
-                      <td className="px-6 py-4">
+                      <td data-label="Status">
                         <ActiveBadge active={u.is_active} />
                       </td>
-                      <td className="px-6 py-4 text-xs text-ink-muted tabular-nums">
+                      <td data-label="Joined" className="text-xs text-ink-muted tabular-nums">
                         {formatEventDate(u.date_joined)}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td data-label="Actions">
                         <div className="inline-flex items-center gap-3">
                           <RowAction
                             icon={Eye}

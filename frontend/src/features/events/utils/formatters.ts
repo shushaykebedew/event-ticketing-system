@@ -71,3 +71,11 @@ export function formatTicketPrice(
     maximumFractionDigits: 2,
   })} ${currency}`;
 }
+
+/** Month, day and weekday for the date block on cards and tickets. */
+export function getDateParts(isoDate: string) {
+  const date = new Date(isoDate);
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('en-US', options).format(date);
+  return { month: part({ month: 'short' }), day: part({ day: 'numeric' }), weekday: part({ weekday: 'short' }) };
+}

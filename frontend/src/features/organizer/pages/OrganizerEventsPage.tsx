@@ -201,47 +201,47 @@ export function OrganizerEventsPage() {
         </Card>
       ) : (
         <Card>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-outline-variant bg-surface-low text-xs font-medium text-ink-muted">
+          <div className="table-shell">
+            <table className="data-table">
+              <thead>
                 <tr>
-                  <th className="px-6 py-3">Event Title</th>
-                  <th className="px-6 py-3">Venue &amp; Date</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3">Price</th>
-                  <th className="px-6 py-3">Sold / Cap</th>
-                  <th className="px-6 py-3">Checked In</th>
-                  <th className="px-6 py-3 text-right">Actions</th>
+                  <th>Event Title</th>
+                  <th>Venue &amp; Date</th>
+                  <th>Status</th>
+                  <th>Price</th>
+                  <th>Sold / Cap</th>
+                  <th>Checked In</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody>
                 {events.map((event) => (
-                  <tr key={event.id} className="hover:bg-surface-low/50">
-                    <td className="px-6 py-4 font-medium text-ink">
+                  <tr key={event.id}>
+                    <td data-label="Event Title" className="font-medium text-ink">
                       <div>{event.title}</div>
                       <div className="font-mono text-xs text-ink-muted">
                         /{event.slug}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-ink-muted">
+                    <td data-label="Venue &amp; Date" className="text-ink-muted">
                       <div>{event.venue_name}</div>
                       <div className="text-xs tabular-nums">
                         {formatEventDate(event.starts_at)}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Status">
                       <EventStatusBadge status={event.status} />
                     </td>
-                    <td className="px-6 py-4 text-ink tabular-nums">
+                    <td data-label="Price" className="text-ink tabular-nums">
                       {formatTicketPrice(event.ticket_price, event.currency)}
                     </td>
-                    <td className="px-6 py-4 text-ink-muted tabular-nums">
+                    <td data-label="Sold / Cap" className="text-ink-muted tabular-nums">
                       {event.tickets_sold} / {event.ticket_quantity}
                     </td>
-                    <td className="px-6 py-4 text-ink-muted tabular-nums">
+                    <td data-label="Checked In" className="text-ink-muted tabular-nums">
                       {event.checked_in_count}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td data-label="Actions">
                       <div className="inline-flex items-center justify-end gap-2">
                         <RowAction
                           icon={Eye}

@@ -1,10 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="15" fill="#d4ad58"/>
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c5cff"/>
+      <stop offset="1" stop-color="#4a2fc4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#brand)"/>
   <g transform="rotate(-12 32 32)">
     <!-- A ticket with a notch in each side -->
-    <path fill="#241b0d" d="M11 17h42a4 4 0 0 1 4 4v5.500a5.500 5.500 0 0 0 0 11V43a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4v-5.500a5.500 5.500 0 0 0 0-11V21a4 4 0 0 1 4-4Z"/>
+    <path fill="#ffffff" d="M11 17h42a4 4 0 0 1 4 4v5.500a5.500 5.500 0 0 0 0 11V43a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4v-5.500a5.500 5.500 0 0 0 0-11V21a4 4 0 0 1 4-4Z"/>
     <!-- Tear-off line, then the admission check -->
-    <path stroke="#d4ad58" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6.500" d="M23 21.500v21"/>
-    <path fill="none" stroke="#d4ad58" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m31 32 5.500 5.500L47 27"/>
+    <path stroke="#5b43d6" stroke-width="3" stroke-linecap="round" stroke-dasharray="1 6.500" d="M23 21.500v21"/>
+    <path fill="none" stroke="#5b43d6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="m31 32 5.500 5.500L47 27"/>
   </g>
 </svg>

@@ -54,7 +54,7 @@ export function RegisterForm({ onSuccess, onSignIn }: RegisterFormProps) {
       </form>
       <div className="flex flex-wrap items-center justify-center gap-x-1 text-sm text-ink-muted">
         <span>Already have an account?</span>
-        <Button variant="link" size="sm" className="h-auto px-1 py-1 text-sm" onClick={onSignIn} disabled={isSubmitting}>Sign in</Button>
+        <Button variant="link" size="sm" className="h-9 px-2 text-sm" onClick={onSignIn} disabled={isSubmitting}>Sign in</Button>
       </div>
     </div>
   );

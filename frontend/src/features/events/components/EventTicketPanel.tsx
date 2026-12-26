@@ -27,19 +27,21 @@ export function EventTicketPanel({
   const estimatedTotal = Number.isFinite(unitPrice) ? formatTicketPrice(unitPrice * quantity, event.currency) : '—';
 
   return (
-    <Card className="overflow-hidden border-0 bg-surface-card shadow-sm">
+    <Card className="overflow-hidden border-t-4 border-t-primary">
       <CardContent className="space-y-5 p-5 sm:p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-sm font-semibold text-ink-muted">Tickets</h2>
             <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
-              <span className="text-3xl font-semibold tracking-tight text-ink tabular-nums">{formatTicketPrice(event.ticket_price, event.currency)}</span>
+              <span className="font-display text-4xl font-bold tracking-tight text-ink tabular-nums">{formatTicketPrice(event.ticket_price, event.currency)}</span>
               <span className="text-xs text-ink-muted">/ person</span>
             </div>
           </div>
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><Ticket className="size-5" aria-hidden="true" /></span>
         </div>
         <p className="flex items-center gap-2 text-xs text-ink-muted"><Users className="size-4" aria-hidden="true" /> {event.tickets_available.toLocaleString()} left</p>
+
+        <div className="ticket-tear -mx-5 sm:-mx-6" />
 
         {unavailableReason && <Toast variant="warning" message={unavailableReason} />}
 

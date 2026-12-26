@@ -41,7 +41,7 @@ const ROLE_NAV_ITEMS: Record<UserRole, readonly NavItem[]> = {
       icon: LayoutDashboard,
       end: true,
     },
-    { label: 'My Events', to: '/organizer/events', icon: Calendar, end: true },
+    { label: 'My Events', to: '/organizer/events', icon: Calendar },
     { label: 'Tickets & Attendees', to: '/organizer/tickets', icon: Ticket },
     { label: 'Users & Staff', to: '/organizer/users', icon: Users },
     { label: 'Profile', to: '/organizer/profile', icon: UserIcon },
@@ -86,12 +86,13 @@ export function AuthenticatedLayout() {
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive
-      ? 'flex items-center gap-3 rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand'
-      : 'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-ink-muted hover:bg-surface-low hover:text-ink transition-colors duration-120';
+      ? 'flex items-center gap-3 rounded-xl bg-primary px-3 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_8px_20px_-10px_rgb(91_67_214/0.9)]'
+      : 'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted hover:bg-surface-low hover:text-ink transition-colors duration-120';
 
   const sidebarNavigation = (
     <div className="flex flex-1 flex-col justify-between gap-6">
       <nav aria-label="Workspace navigation" className="space-y-1">
+        <p aria-hidden="true" className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-ink-muted">Workspace</p>
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -131,7 +132,7 @@ export function AuthenticatedLayout() {
 
   return (
     <div className="min-h-screen bg-surface text-ink antialiased flex">
-      <aside className="hidden w-64 shrink-0 bg-surface-card lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-6 lg:overflow-y-auto lg:p-4">
+      <aside className="theme-ink hidden w-64 shrink-0 bg-surface-card lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-6 lg:overflow-y-auto lg:p-4">
         <Link to={getRoleHomeRoute(user.role)} className="px-2">
           <BrandMark />
         </Link>
@@ -148,6 +149,7 @@ export function AuthenticatedLayout() {
             onOpenChange={setSidebarOpen}
             desktopBreakpoint={1024}
             title="Workspace navigation"
+            className="theme-ink"
             header={<BrandMark />}
             trigger={
               <Button variant="ghost" size="icon" className="size-11" aria-label="Open navigation menu">

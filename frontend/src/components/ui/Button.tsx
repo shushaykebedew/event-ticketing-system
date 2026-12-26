@@ -5,11 +5,11 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { cn } from '../../lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-60 aria-disabled:pointer-events-none aria-disabled:opacity-60',
+  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:pointer-events-none disabled:opacity-60 aria-disabled:pointer-events-none aria-disabled:opacity-60',
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-ring',
+        primary: 'bg-linear-to-b from-[#6a50e8] to-[#5239cc] text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.22),0_8px_18px_-8px_rgb(91_67_214/0.75)] hover:from-[#5e45dc] hover:to-[#4730b8] focus-visible:ring-ring',
         secondary: 'bg-navy text-white hover:bg-navy-soft focus-visible:ring-navy',
         outline: 'border border-outline-variant bg-surface-card text-ink hover:bg-surface-low focus-visible:ring-brand',
         link: 'text-brand underline-offset-4 hover:underline focus-visible:ring-ring',

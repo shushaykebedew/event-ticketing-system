@@ -21,7 +21,10 @@ export function EventDetailContent({ event, booking }: EventDetailContentProps) 
 
   return (
     <article ref={scope} data-motion-region className="space-y-6 sm:space-y-7">
-      <header data-detail-reveal className="space-y-3">
+      <header data-detail-reveal className="stage relative isolate space-y-4 overflow-hidden rounded-3xl px-5 py-8 sm:px-10 sm:py-14">
+        {event.cover_image && (
+          <img src={event.cover_image} alt="" aria-hidden="true" className="absolute inset-0 -z-10 h-full w-full scale-110 object-cover opacity-35 blur-2xl" />
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant={event.status === 'published' ? 'success' : event.status === 'cancelled' ? 'danger' : 'warning'}
@@ -30,8 +33,8 @@ export function EventDetailContent({ event, booking }: EventDetailContentProps) 
             {event.status}
           </Badge>
         </div>
-        <h1 className="max-w-4xl text-balance text-3xl font-bold leading-[1.1] tracking-tight text-ink sm:text-4xl lg:text-5xl">{event.title}</h1>
-        <p className="text-sm text-ink-muted">Organized by <span className="font-semibold text-ink">{event.organizer_username}</span></p>
+        <h1 className="max-w-4xl text-balance text-3xl font-bold leading-[1.05] tracking-[-0.03em] text-white sm:text-5xl lg:text-6xl">{event.title}</h1>
+        <p className="text-sm text-white/70">Organized by <span className="font-semibold text-white">{event.organizer_username}</span></p>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,350px)] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-7">
@@ -39,7 +42,7 @@ export function EventDetailContent({ event, booking }: EventDetailContentProps) 
           {event.cover_image && (
             <EventCover src={event.cover_image} eager className="aspect-video rounded-xl sm:rounded-2xl" />
           )}
-          <div className="grid gap-5 rounded-xl bg-surface-card p-4 sm:grid-cols-2 sm:p-5">
+          <div className="grid gap-5 rounded-2xl border border-outline-variant bg-surface-card p-4 sm:grid-cols-2 sm:p-6">
             <div className="flex min-w-0 items-start gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand"><CalendarDays className="size-4.5" aria-hidden="true" /></span>
               <div className="min-w-0 space-y-1">

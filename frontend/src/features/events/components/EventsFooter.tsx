@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 export function EventsFooter() {
   return (
-    <footer className="bg-navy text-white border-t border-navy-soft">
+    <footer className="stage border-t-4 border-primary">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
         <div className="md:col-span-5 flex flex-col gap-3">
           <div className="flex items-center gap-2.5">

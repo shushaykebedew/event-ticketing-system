@@ -57,18 +57,16 @@ export function TicketDetailPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="rounded-xl border border-outline-variant bg-surface-card overflow-hidden shadow-xs">
-          <div className="bg-navy text-white p-6 space-y-4">
+        <div className="overflow-hidden rounded-3xl border border-outline-variant bg-surface-card shadow-2xl shadow-primary/15">
+          <div className="stage space-y-4 p-6 sm:p-8">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-                Digital Admission Pass
-              </span>
+              <span className="eyebrow !text-[#c4b8ff]">Digital Admission Pass</span>
               <Badge variant={ticket.is_checked_in ? 'success' : 'brand'}>
                 {ticket.is_checked_in ? 'Checked In' : 'Issued'}
               </Badge>
             </div>
 
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               {ticket.event_title}
             </h1>
 
@@ -89,8 +87,10 @@ export function TicketDetailPage() {
             </div>
           </div>
 
-          <div className="p-6 sm:p-8 flex flex-col items-center gap-5 border-t border-dashed border-outline-variant">
-            <div className="rounded-xl border border-outline-variant bg-white p-4">
+          <div className="ticket-tear" />
+
+          <div className="p-6 sm:p-8 flex flex-col items-center gap-5">
+            <div className="rounded-2xl border-2 border-primary bg-white p-4">
               <QRCodeSVG
                 value={ticket.code}
                 size={208}

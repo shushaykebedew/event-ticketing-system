@@ -10,7 +10,7 @@ interface BadgeProps {
   className?: string;
 }
 
-const badgeVariants = cva('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium', { variants: { variant: {
+const badgeVariants = cva('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium', { variants: { variant: {
   neutral: 'bg-surface-low text-ink-muted border border-outline-variant',
   brand: 'bg-brand-soft text-brand border border-transparent',
   success: 'bg-[#DCFCE7] text-[#14532D] border border-transparent',

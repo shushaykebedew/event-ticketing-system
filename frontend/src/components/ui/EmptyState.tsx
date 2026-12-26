@@ -14,9 +14,9 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <div className="rounded-xl border border-outline-variant bg-surface-card p-10 text-center flex flex-col items-center gap-3">
+    <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-card p-10 text-center flex flex-col items-center gap-3">
       {icon ? (
-        <div className="w-11 h-11 rounded-full bg-surface-low text-ink-muted flex items-center justify-center">
+        <div className="size-14 rounded-2xl -rotate-6 bg-brand-soft text-brand [&_svg]:size-6 flex items-center justify-center">
           {icon}
         </div>
       ) : null}

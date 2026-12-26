@@ -22,6 +22,7 @@ import {
   formatEventTimeRange,
   formatTicketPrice,
 } from '../../events/utils/formatters';
+import { CheckoutSteps } from '../components/CheckoutSteps';
 import { useProcessSimulatedPayment } from '../hooks/usePurchases';
 import type { PaymentAttempt, PaymentOutcome, Purchase } from '../types';
 
@@ -92,10 +93,11 @@ export function CheckoutPage() {
   if (paymentResult?.purchase_status === 'succeeded') {
     return (
       <div className="max-w-2xl mx-auto space-y-6">
-        <Card>
+        <CheckoutSteps current={3} />
+        <Card className="border-t-4 border-t-primary">
           <CardContent className="text-center flex flex-col items-center gap-4 py-10">
-            <div className="w-12 h-12 rounded-full bg-[#DCFCE7] text-[#14532D] flex items-center justify-center">
-              <CheckCircle2 className="w-6 h-6" aria-hidden="true" />
+            <div className="size-16 rounded-full bg-[#DCFCE7] text-[#14532D] flex items-center justify-center ring-8 ring-[#DCFCE7]/50">
+              <CheckCircle2 className="size-8" aria-hidden="true" />
             </div>
             <div className="space-y-1.5">
               <Badge variant="success">Payment Succeeded</Badge>
@@ -224,6 +226,8 @@ export function CheckoutPage() {
         />
       </div>
 
+      <CheckoutSteps current={2} />
+
       <PageHeader
         title="Complete Simulated Payment"
         description="Review your server-calculated purchase summary and choose a simulated payment outcome."
@@ -321,7 +325,7 @@ export function CheckoutPage() {
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-5">
+        <Card className="border-t-4 border-t-primary lg:col-span-5">
           <CardHeader>
             <h2 className="text-base font-semibold text-ink">
               Purchase Summary

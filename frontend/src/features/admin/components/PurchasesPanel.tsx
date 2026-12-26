@@ -72,29 +72,29 @@ export function PurchasesPanel({ search, onResult }: PurchasesPanelProps) {
         />
       ) : (
         <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-outline-variant bg-surface-low text-xs font-medium text-ink-muted">
+          <div className="table-shell">
+            <table className="data-table">
+              <thead>
                 <tr>
-                  <th className="px-6 py-3">Purchase</th>
-                  <th className="px-6 py-3">Attendee</th>
-                  <th className="px-6 py-3">Event</th>
-                  <th className="px-6 py-3">Total</th>
-                  <th className="px-6 py-3">Status</th>
-                  <th className="px-6 py-3 text-right">Actions</th>
+                  <th>Purchase</th>
+                  <th>Attendee</th>
+                  <th>Event</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody>
                 {records.map((p) => (
-                  <tr key={p.id} className="hover:bg-surface-low/50">
-                    <td className="px-6 py-4 font-mono text-xs text-ink">
+                  <tr key={p.id}>
+                    <td data-label="Purchase" className="font-mono text-xs text-ink">
                       <div>#{p.id}</div>
                       <div className="text-ink-muted tabular-nums">
                         {p.quantity} ×{' '}
                         {formatTicketPrice(p.unit_price, p.event_currency)}
                       </div>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Attendee">
                       <div className="font-medium text-ink">
                         @{p.attendee_username}
                       </div>
@@ -102,19 +102,19 @@ export function PurchasesPanel({ search, onResult }: PurchasesPanelProps) {
                         {p.attendee_email}
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-ink">
+                    <td data-label="Event" className="text-ink">
                       <div className="font-medium">{p.event_title}</div>
                       <div className="text-xs text-ink-muted tabular-nums">
                         {formatEventShortDateTime(p.created_at)}
                       </div>
                     </td>
-                    <td className="px-6 py-4 font-medium text-ink tabular-nums">
+                    <td data-label="Total" className="font-medium text-ink tabular-nums">
                       {formatTicketPrice(p.total_amount, p.event_currency)}
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Status">
                       <PurchaseStatusBadge status={p.status} />
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td data-label="Actions">
                       <div className="inline-flex items-center gap-3">
                         <RowAction
                           icon={Eye}

@@ -26,7 +26,7 @@ export function RowAction({
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-1 text-xs font-medium hover:underline cursor-pointer ${TONE_CLASSES[tone]}`}
+      className={`inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-semibold hover:bg-surface-low cursor-pointer ${TONE_CLASSES[tone]}`}
     >
       <Icon className="w-3.5 h-3.5" aria-hidden="true" />
       <span>{label}</span>

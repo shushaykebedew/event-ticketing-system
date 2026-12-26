@@ -45,7 +45,7 @@ export function LoginForm({ registered, onRegister }: LoginFormProps) {
       </form>
       <div className="flex flex-wrap items-center justify-center gap-x-1 text-sm text-ink-muted">
         <span>New to ETS?</span>
-        <Button variant="link" size="sm" className="h-auto px-1 py-1 text-sm" onClick={onRegister} disabled={isSubmitting}>Create an account</Button>
+        <Button variant="link" size="sm" className="h-9 px-2 text-sm" onClick={onRegister} disabled={isSubmitting}>Create an account</Button>
       </div>
     </div>
   );

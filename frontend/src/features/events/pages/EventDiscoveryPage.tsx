@@ -6,7 +6,6 @@ import { blurReveal } from '../../../components/motion/blurReveal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { ErrorState } from '../../../components/ui/ErrorState';
-import { PageHeader } from '../../../components/ui/PageHeader';
 import { SearchInput } from '../../../components/ui/SearchInput';
 import { EventCover } from '../components/EventCover';
 import { EventGrid } from '../components/EventGrid';
@@ -39,37 +38,37 @@ export function EventDiscoveryPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl flex-1 px-4 pb-12 pt-7 sm:px-6 sm:pt-9">
-      <PageHeader
-        variant="public"
-        title="Discover events"
-        description="Find upcoming events and book your tickets."
-        actions={
-          <form onSubmit={handleSearch} className="flex w-full items-stretch gap-2">
+    <div className="mx-auto w-full max-w-7xl flex-1 px-4 pb-14 pt-5 sm:px-6">
+      <div className="stage mx-auto max-w-5xl rounded-3xl p-4 sm:p-5">
+        <header className="mx-auto mb-4 flex max-w-2xl flex-col items-center gap-2 text-center">
+          <h1 className="text-balance text-2xl font-extrabold leading-tight tracking-[-0.03em] text-white sm:text-4xl">
+            Your next night out <span className="text-[#b6a6ff]">starts here.</span>
+          </h1>
+          <p className="max-w-lg text-sm leading-relaxed text-white/70">
+            Find upcoming events, book in minutes and walk in with a QR ticket on your phone.
+          </p>
+          <form onSubmit={handleSearch} className="mt-1.5 flex w-full max-w-lg items-stretch gap-2 rounded-2xl bg-surface-card p-1.5 text-left text-ink shadow-2xl">
             <SearchInput
               value={searchQuery}
               onValueChange={setSearchQuery}
-              placeholder="Search events or venues"
+              placeholder="Events or venues"
               ariaLabel="Search events"
-              className="flex-1"
+              className="min-w-0 flex-1"
             />
             <Button type="submit" size="lg">Search</Button>
           </form>
-        }
-      />
+        </header>
 
       {isLoading ? (
         <FeaturedEventSkeleton />
       ) : featured ? (
         <FeaturedEventFrame ref={featuredRef} media={<EventCover src={featured.cover_image} eager className="absolute inset-0" />}>
-          <span className="text-xs font-medium text-slate-200 md:text-sm md:text-slate-300">
-            Featured event
-          </span>
-          <h2 className="text-2xl font-semibold leading-tight tracking-tight md:text-3xl">{featured.title}</h2>
-          <p className="line-clamp-1 max-w-lg text-sm leading-relaxed text-slate-200 md:line-clamp-2 md:text-slate-300">
+          <span className="eyebrow !text-[#c4b8ff]">Featured event</span>
+          <h2 className="text-xl font-bold leading-tight tracking-tight md:text-2xl">{featured.title}</h2>
+          <p className="line-clamp-1 max-w-lg text-sm text-slate-200 md:text-slate-300">
             {featured.description}
           </p>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-100 md:block md:space-y-2 md:text-sm md:text-slate-200">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-100 md:text-sm md:text-slate-200">
             <p className="flex items-center gap-2">
               <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
               {formatEventShortDateTime(featured.starts_at)}
@@ -79,7 +78,7 @@ export function EventDiscoveryPage() {
               {featured.venue_name}
             </p>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 md:gap-5">
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
             <Button asChild>
               <Link to={`/events/${featured.slug}`}>
                 View event <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -91,10 +90,14 @@ export function EventDiscoveryPage() {
           </div>
         </FeaturedEventFrame>
       ) : null}
+      </div>
 
       <section className="mt-7 sm:mt-9">
-        <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold tracking-tight text-ink">Upcoming events</h2>
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-1">
+            <p className="eyebrow">Coming up</p>
+            <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">Upcoming events</h2>
+          </div>
           <Link to="/events" className="inline-flex items-center gap-2 text-sm font-semibold text-brand hover:underline">
             Browse all <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>

@@ -2,26 +2,27 @@
 
 /* A single warm, neutral palette for the public site and workspace. */
 :root {
-  --background: #faf8f4;
-  --foreground: #25221e;
+  --background: #f7f7fb;
+  --foreground: #17152b;
   --card: #ffffff;
-  --muted: #f2efe8;
-  --muted-foreground: #6b6256;
-  --input: #f0ede6;
-  --border: #e5e0d6;
-  --primary: #d4ad58;
-  --primary-foreground: #241b0d;
-  --primary-hover: #c79a3f;
-  --accent: #f8efd9;
-  --accent-foreground: #805511;
-  --ring: #a37222;
+  --muted: #efeef7;
+  --muted-foreground: #5f5c76;
+  --input: #f0eff8;
+  --border: #e4e2ef;
+  --primary: #5b43d6;
+  --primary-foreground: #ffffff;
+  --primary-hover: #4a34bd;
+  --accent: #eeebfd;
+  --accent-foreground: #4a34bd;
+  --ring: #6d54e8;
   --radius: 0.625rem;
   --motion-interaction: 260ms;
   --motion-panel: 360ms;
 }
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -36,10 +37,10 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-ring: var(--ring);
-  --color-navy: #28241e;
-  --color-navy-soft: #3a342b;
+  --color-navy: #17142e;
+  --color-navy-soft: #2a2550;
   --color-brand: var(--accent-foreground);
-  --color-brand-hover: #69430c;
+  --color-brand-hover: #372596;
   --color-brand-soft: var(--accent);
   --color-surface: var(--background);
   --color-surface-low: var(--muted);
@@ -63,6 +64,19 @@
     background: var(--background);
   }
 
+  h1,
+  h2 {
+    font-family: var(--font-display);
+  }
+
+  /* One table style across the workspace. */
+  thead th {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
   ::selection {
     color: var(--primary-foreground);
     background: var(--primary);
@@ -83,6 +97,217 @@
 
   input[type="radio"] {
     accent-color: var(--ring);
+  }
+}
+
+/* Phones zoom the page when a focused field's text is under 16px. Left outside
+   the layers so it wins over the text-size utilities. */
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type="radio"], [type="checkbox"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Scoped dark palette: the same utilities turn dark inside it. */
+.theme-ink {
+  --background: #100e22;
+  --foreground: #f2f1fb;
+  --card: #17142e;
+  --muted: #241f45;
+  --muted-foreground: #a6a2c4;
+  --input: #241f45;
+  --border: #2f2a55;
+  --accent: #2c2560;
+  --accent-foreground: #c4b8ff;
+  color: var(--foreground);
+}
+
+@layer components {
+  /* Dark, lit surface used by heroes and ticket headers. */
+  .stage {
+    background-color: #161231;
+    background-image:
+      radial-gradient(60rem 28rem at 85% -10%, rgb(122 92 255 / 0.45), transparent 60%),
+      radial-gradient(40rem 24rem at -5% 110%, rgb(219 72 153 / 0.26), transparent 60%);
+    color: #fff;
+  }
+
+  /* A ticket's tear line with a notch cut from each edge. The parent must hide
+     overflow; set --notch to the colour behind the ticket. */
+  .ticket-tear {
+    position: relative;
+    height: 0;
+    border-top: 2px dashed var(--border);
+  }
+
+  .ticket-tear::before,
+  .ticket-tear::after {
+    content: "";
+    position: absolute;
+    top: -0.6875rem;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 9999px;
+    background: var(--notch, var(--background));
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .ticket-tear::before { left: -0.625rem; }
+  .ticket-tear::after { right: -0.625rem; }
+
+  /* Tables: rows while there is room, one card per row when there is not.
+     The breakpoint follows the table's own width, so the sidebar is accounted for. */
+  .table-shell {
+    container-type: inline-size;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.875rem;
+  }
+
+  .data-table thead {
+    background: var(--muted);
+    color: var(--muted-foreground);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 0.875rem 1rem;
+    vertical-align: middle;
+  }
+
+  .data-table th:first-child,
+  .data-table td:first-child { padding-left: 1.5rem; }
+
+  .data-table th:last-child,
+  .data-table td:last-child { padding-right: 1.5rem; text-align: right; }
+
+  .data-table td { overflow-wrap: anywhere; }
+
+  .data-table td[data-label="Actions"] { white-space: nowrap; }
+
+  .data-table tbody tr + tr { border-top: 1px solid var(--border); }
+
+  .data-table tbody tr { transition: background-color 150ms ease; }
+
+  .data-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+  @container (max-width: 55.99rem) {
+    .data-table,
+    .data-table tbody { display: block; }
+
+    /* Kept for screen readers; each cell shows its own label instead. */
+    .data-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .data-table tbody {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+      gap: 0.75rem;
+      padding: 0.75rem;
+    }
+
+    .data-table tbody tr,
+    .data-table tbody tr + tr {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      padding: 0.25rem 1rem;
+    }
+
+    .data-table tbody td {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      justify-items: end;
+      column-gap: 0.75rem;
+      padding: 0.625rem 0;
+      text-align: right;
+    }
+
+    /* Outweighs the wider edge padding of the row layout. */
+    .data-table tbody tr td:first-child,
+    .data-table tbody tr td:last-child { padding-inline: 0; }
+
+    .data-table tbody td > * { grid-column: 2; min-width: 0; max-width: 100%; }
+
+    .data-table tbody td + td { border-top: 1px solid var(--border); }
+
+    .data-table tbody td::before {
+      content: attr(data-label);
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      justify-self: start;
+      align-self: center;
+      text-align: left;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted-foreground);
+    }
+
+    /* The first cell is the card's title, the actions its footer. */
+    .data-table tbody td:first-child {
+      display: block;
+      justify-items: normal;
+      padding-block: 0.75rem;
+      text-align: left;
+    }
+
+    .data-table tbody td[data-label="Actions"] {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      margin-top: auto;
+    }
+
+    /* Small phones: less padding and narrower labels leave room for values. */
+    @container (max-width: 22rem) {
+      .data-table tbody { padding: 0.5rem; }
+      .data-table tbody tr { padding-inline: 0.75rem; }
+      .data-table tbody tr td:not(:first-child, [data-label="Actions"]) {
+        grid-template-columns: 4.75rem minmax(0, 1fr);
+        column-gap: 0.5rem;
+      }
+    }
+
+    .data-table tbody td:first-child::before,
+    .data-table tbody td[data-label="Actions"]::before { content: none; }
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--accent-foreground);
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 1.5rem;
+    height: 2px;
+    border-radius: 2px;
+    background: #5b43d6;
   }
 }
 

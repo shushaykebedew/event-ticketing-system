@@ -1,6 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { cn } from '../../lib/utils';
 import { Button } from './Button';
 
 interface SheetProps {
@@ -13,9 +14,10 @@ interface SheetProps {
   children: ReactNode;
   desktopBreakpoint?: number;
   onCloseAutoFocus?: ComponentProps<typeof Dialog.Content>['onCloseAutoFocus'];
+  className?: string;
 }
 
-export function Sheet({ open, onOpenChange, trigger, title, closeLabel = 'Close menu', header, children, desktopBreakpoint, onCloseAutoFocus }: SheetProps) {
+export function Sheet({ open, onOpenChange, trigger, title, closeLabel = 'Close menu', header, children, desktopBreakpoint, onCloseAutoFocus, className }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export function Sheet({ open, onOpenChange, trigger, title, closeLabel = 'Close 
           tabIndex={-1}
           onOpenAutoFocus={(event) => { event.preventDefault(); panel.current?.focus(); }}
           onCloseAutoFocus={onCloseAutoFocus}
-          className="fixed inset-y-0 right-0 z-50 flex h-dvh w-[min(88vw,360px)] flex-col bg-surface-card shadow-xl outline-none"
+          className={cn('fixed inset-y-0 right-0 z-50 flex h-dvh w-[min(88vw,360px)] flex-col bg-surface-card shadow-xl outline-none', className)}
         >
           <div className="flex shrink-0 items-center justify-between gap-4 px-5 py-4">
             <Dialog.Title className={header ? 'sr-only' : 'text-lg font-semibold text-ink'}>{title}</Dialog.Title>
