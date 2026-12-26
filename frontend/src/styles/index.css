@@ -21,8 +21,8 @@
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -56,17 +56,22 @@
     background: var(--background);
     font-synthesis: none;
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     min-width: 320px;
     margin: 0;
     background: var(--background);
+    font-family: var(--font-sans);
   }
 
   h1,
-  h2 {
+  h2,
+  h3 {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
 
   /* One table style across the workspace. */
@@ -112,15 +117,15 @@
 
 /* Scoped dark palette: the same utilities turn dark inside it. */
 .theme-ink {
-  --background: #100e22;
-  --foreground: #f2f1fb;
-  --card: #17142e;
-  --muted: #241f45;
-  --muted-foreground: #a6a2c4;
-  --input: #241f45;
-  --border: #2f2a55;
-  --accent: #2c2560;
-  --accent-foreground: #c4b8ff;
+  --background: #090e1a;
+  --foreground: #f8fafc;
+  --card: #0e1424;
+  --muted: #172036;
+  --muted-foreground: #94a3b8;
+  --input: #172036;
+  --border: #1e293b;
+  --accent: rgb(99 102 241 / 0.16);
+  --accent-foreground: #a5b4fc;
   color: var(--foreground);
 }
 
@@ -173,14 +178,22 @@
   }
 
   .data-table thead {
-    background: var(--muted);
+    background: color-mix(in srgb, var(--muted) 55%, var(--card));
     color: var(--muted-foreground);
     border-bottom: 1px solid var(--border);
   }
 
+  .data-table thead th {
+    padding: 0.75rem 1rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    white-space: nowrap;
+  }
+
   .data-table th,
   .data-table td {
-    padding: 0.875rem 1rem;
+    padding: 0.9375rem 1rem;
     vertical-align: middle;
   }
 
@@ -194,11 +207,19 @@
 
   .data-table td[data-label="Actions"] { white-space: nowrap; }
 
-  .data-table tbody tr + tr { border-top: 1px solid var(--border); }
+  .data-table tbody tr + tr {
+    border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+  }
 
   .data-table tbody tr { transition: background-color 150ms ease; }
 
-  .data-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 45%, transparent); }
+  .data-table tbody tr:nth-child(even) {
+    background: color-mix(in srgb, var(--muted) 22%, transparent);
+  }
+
+  .data-table tbody tr:hover {
+    background: color-mix(in srgb, var(--accent) 55%, transparent);
+  }
 
   @container (max-width: 55.99rem) {
     .data-table,
@@ -226,9 +247,11 @@
       display: flex;
       min-width: 0;
       flex-direction: column;
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 1rem;
-      padding: 0.25rem 1rem;
+      padding: 0.35rem 1rem;
+      box-shadow: 0 1px 3px rgb(15 23 42 / 0.05);
     }
 
     .data-table tbody td {
@@ -274,7 +297,9 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-end;
-      margin-top: auto;
+      border-top: 1px dashed var(--border);
+      padding-top: 0.75rem;
+      margin-top: 0.25rem;
     }
 
     /* Small phones: less padding and narrower labels leave room for values. */

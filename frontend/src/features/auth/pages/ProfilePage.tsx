@@ -1,33 +1,33 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LogOut } from 'lucide-react';
+import { ShieldCheck, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
 
 import { Badge } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
-import { Card, CardContent, CardHeader } from '../../../components/ui/Card';
+import { Card, CardContent } from '../../../components/ui/Card';
 import { Input } from '../../../components/ui/Input';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Toast, type Feedback } from '../../../components/ui/Toast';
 import { applyServerErrors } from '../../../lib/formErrors';
+import { UserAvatar } from '../components/UserAvatar';
 import { useAuth } from '../hooks/useAuth';
 import {
   profileUpdateSchema,
   type ProfileUpdateFormValues,
 } from '../schemas/authSchemas';
+import { getDisplayName } from '../utils/displayName';
 import { ROLE_LABELS } from '../utils/roles';
 
 export function ProfilePage() {
-  const { user, updateProfile, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user, updateProfile } = useAuth();
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const {
     register,
     handleSubmit,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<ProfileUpdateFormValues>({
     resolver: zodResolver(profileUpdateSchema),
     values: {
@@ -64,18 +64,10 @@ export function ProfilePage() {
   }
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
-        title="My Profile"
-        description="View and update your account details."
-        actions={
-          <div className="flex items-center gap-2">
-            <Badge variant="brand">
-              {ROLE_LABELS[user.role]}
-            </Badge>
-            {user.is_staff ? <Badge variant="success">System Admin</Badge> : null}
-          </div>
-        }
+        title="Profile Settings"
+        description="Manage your personal information and account details."
       />
 
       {feedback ? (
@@ -86,29 +78,39 @@ export function ProfilePage() {
         />
       ) : null}
 
-      <Card>
-        <CardHeader>
-          <h2 className="text-base font-semibold text-ink">Account Details</h2>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-outline-variant text-sm">
-            <div>
-              <span className="block text-xs text-ink-muted">Username</span>
-              <span className="font-medium text-ink">@{user.username}</span>
-            </div>
-            <div>
-              <span className="block text-xs text-ink-muted">Assigned Role</span>
-              <span className="font-mono text-xs text-ink">
-                {user.role}
-                {user.is_staff ? ' (admin)' : ''}
-              </span>
+      <Card className="overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant bg-surface-low/60 px-6 py-5">
+          <div className="flex items-center gap-4 min-w-0">
+            <UserAvatar user={user} className="size-14 text-base shrink-0" />
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold text-ink truncate">
+                {getDisplayName(user)}
+              </h2>
+              <p className="text-sm text-ink-muted truncate">
+                @{user.username}
+              </p>
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="brand">
+              <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{ROLE_LABELS[user.role]}</span>
+            </Badge>
+            {user.is_staff ? (
+              <Badge variant="success">
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>System Admin</span>
+              </Badge>
+            ) : null}
+          </div>
+        </div>
+
+        <CardContent className="p-6">
           <form
             onSubmit={handleSubmit(onSubmit)}
             noValidate
-            className="space-y-4"
+            className="space-y-5"
           >
             <Input
               label="Email address"
@@ -134,20 +136,13 @@ export function ProfilePage() {
               />
             </div>
 
-            <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
+            <div className="pt-4 border-t border-outline-variant/60 flex justify-end">
               <Button
-                variant="outline"
-                onClick={() => {
-                  logout();
-                  navigate('/', { replace: true });
-                }}
-                leftIcon={<LogOut className="w-4 h-4" aria-hidden="true" />}
+                type="submit"
+                isLoading={isSubmitting}
+                disabled={!isDirty}
               >
-                Sign Out
-              </Button>
-
-              <Button type="submit" isLoading={isSubmitting}>
-                Save Profile
+                Save Changes
               </Button>
             </div>
           </form>

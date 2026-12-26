@@ -21,7 +21,7 @@ export function PublicLayout() {
 /** Centers pages that, unlike the landing page, have no full-width sections. */
 export function PublicContainer() {
   return (
-    <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-10">
+    <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
       <Outlet />
     </div>
   );

@@ -224,68 +224,33 @@ export function QrScannerPanel({
   }
 
   return (
-    <section className="rounded-xl bg-navy text-white border border-navy-soft p-5 sm:p-6 space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0">
+    <section className="rounded-2xl bg-[#090e1a] bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.14),transparent_60%)] text-white border border-slate-800 p-5 sm:p-6 space-y-4 shadow-lg shadow-slate-900/10">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="w-9 h-9 rounded-xl bg-primary text-primary-foreground flex items-center justify-center shrink-0">
             <QrCode className="w-4 h-4" aria-hidden="true" />
           </span>
           <div>
             <h2 className="text-base font-semibold text-white">
               Camera QR Scanner
             </h2>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-slate-400">
               {isScanning
                 ? 'Camera active · Align attendee QR code inside the frame'
-                : 'Start camera only when ready to scan attendee passes'}
+                : 'Scan with camera or upload a QR ticket image'}
             </p>
           </div>
         </div>
 
-        {isScanning ? (
-          <Button
-            variant="outline"
-            size="md"
-            onClick={() => void stopScanner()}
-            leftIcon={<CameraOff className="w-4 h-4" aria-hidden="true" />}
-            className="bg-navy-soft text-white border-slate-600 hover:bg-slate-700"
-          >
-            Stop Camera
-          </Button>
-        ) : (
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={(e) => void handleFileUpload(e)}
-              aria-label="Upload QR code image"
-              className="hidden"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="md"
-              isLoading={isScanningFile}
-              disabled={disabled || isStarting || isVerifying}
-              onClick={() => fileInputRef.current?.click()}
-              leftIcon={<Upload className="w-4 h-4" aria-hidden="true" />}
-              className="bg-navy-soft text-white border-slate-600 hover:bg-slate-700"
-            >
-              Upload QR
-            </Button>
-            <Button
-              variant="primary"
-              size="md"
-              isLoading={isStarting}
-              disabled={disabled || isScanningFile || isVerifying}
-              onClick={() => void startScanner()}
-              leftIcon={<Camera className="w-4 h-4" aria-hidden="true" />}
-            >
-              Start Camera Scan
-            </Button>
-          </div>
-        )}
+        <span
+          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${
+            isScanning
+              ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+              : 'border-slate-700 bg-slate-800/80 text-slate-300'
+          }`}
+        >
+          {isScanning ? 'Live' : 'Ready'}
+        </span>
       </div>
 
       {cameraError ? <Toast variant="warning" message={cameraError} /> : null}
@@ -301,7 +266,7 @@ export function QrScannerPanel({
       <div id={`${scannerElementId}-file`} className="hidden" />
 
       <div
-        className={`relative rounded-lg border border-dashed border-slate-600 bg-[#090E1A] overflow-hidden ${
+        className={`relative rounded-xl border border-dashed border-slate-700 bg-[#050811] overflow-hidden ${
           isScanning ? 'min-h-[260px]' : 'py-10 px-4'
         }`}
       >
@@ -328,14 +293,59 @@ export function QrScannerPanel({
           </div>
         ) : !isScanning ? (
           <div className="flex flex-col items-center justify-center text-center gap-2 text-slate-300">
-            <QrCode className="w-8 h-8 text-slate-400" aria-hidden="true" />
-            <p className="text-xs max-w-xs">
-              Camera is off. Click &ldquo;Start Camera Scan&rdquo;, upload a QR
-              image, or enter a ticket UUID manually below.
+            <QrCode className="w-8 h-8 text-slate-500" aria-hidden="true" />
+            <p className="text-xs text-slate-400 max-w-xs">
+              Camera is off. Start a live scan or upload a QR image below.
             </p>
           </div>
         ) : null}
       </div>
+
+      {isScanning ? (
+        <Button
+          variant="outline"
+          size="lg"
+          onClick={() => void stopScanner()}
+          leftIcon={<CameraOff className="w-4 h-4" aria-hidden="true" />}
+          className="w-full bg-slate-900 text-white border-slate-700 hover:bg-slate-800"
+        >
+          Stop Camera
+        </Button>
+      ) : (
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={(e) => void handleFileUpload(e)}
+            aria-label="Upload QR code image"
+            className="hidden"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            isLoading={isScanningFile}
+            disabled={disabled || isStarting || isVerifying}
+            onClick={() => fileInputRef.current?.click()}
+            leftIcon={<Upload className="w-4 h-4" aria-hidden="true" />}
+            className="w-full bg-slate-900/90 text-slate-100 border-slate-700 hover:bg-slate-800 hover:text-white"
+          >
+            Upload QR
+          </Button>
+          <Button
+            variant="primary"
+            size="lg"
+            isLoading={isStarting}
+            disabled={disabled || isScanningFile || isVerifying}
+            onClick={() => void startScanner()}
+            leftIcon={<Camera className="w-4 h-4" aria-hidden="true" />}
+            className="w-full"
+          >
+            Start Camera Scan
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

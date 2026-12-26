@@ -58,9 +58,22 @@ export function EventsNavbar() {
                     />
                   </button>
                 }
+                header={
+                  <div className="flex items-center gap-2.5">
+                    <UserAvatar user={user} className="size-9 text-xs shrink-0" />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-ink">
+                        {getDisplayName(user)}
+                      </p>
+                      <p className="truncate text-xs text-ink-muted">
+                        @{user.username}
+                      </p>
+                    </div>
+                  </div>
+                }
                 items={[
                   { label: 'My workspace', icon: <LayoutDashboard className="size-4" aria-hidden="true" />, onSelect: () => navigate(getRoleHomeRoute(user.role)) },
-                  { label: 'Log out', icon: <LogOut className="size-4" aria-hidden="true" />, variant: 'danger', onSelect: logout },
+                  { label: 'Log out', icon: <LogOut className="size-4" aria-hidden="true" />, variant: 'danger', separator: true, onSelect: logout },
                 ]}
               />
             </>

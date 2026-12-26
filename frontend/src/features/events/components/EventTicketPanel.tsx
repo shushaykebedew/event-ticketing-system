@@ -28,12 +28,12 @@ export function EventTicketPanel({
 
   return (
     <Card className="overflow-hidden border-t-4 border-t-primary">
-      <CardContent className="space-y-5 p-5 sm:p-6">
+      <CardContent className="space-y-4 p-5">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-sm font-semibold text-ink-muted">Tickets</h2>
             <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
-              <span className="font-display text-4xl font-bold tracking-tight text-ink tabular-nums">{formatTicketPrice(event.ticket_price, event.currency)}</span>
+              <span className="font-display text-3xl font-bold tracking-tight text-ink tabular-nums sm:text-4xl">{formatTicketPrice(event.ticket_price, event.currency)}</span>
               <span className="text-xs text-ink-muted">/ person</span>
             </div>
           </div>
