@@ -1,17 +1,21 @@
-import { LogOut, Menu } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, Menu } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { BrandMark } from '../../../components/ui/BrandMark';
 import { Button } from '../../../components/ui/Button';
+import { Dropdown } from '../../../components/ui/Dropdown';
 import { Sheet } from '../../../components/ui/Sheet';
 import { AuthLink } from '../../auth/components/AuthLink';
+import { UserAvatar } from '../../auth/components/UserAvatar';
 import { useAuth } from '../../auth/hooks/useAuth';
+import { getDisplayName } from '../../auth/utils/displayName';
 import { getRoleHomeRoute } from '../../auth/utils/roles';
 
 export function EventsNavbar() {
   const { user, isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const handingOffToAuth = useRef(false);
+  const navigate = useNavigate();
   const links = [
     { to: '/', label: 'Discover', end: true },
     { to: '/events', label: 'Browse events', end: false },
@@ -39,8 +43,19 @@ export function EventsNavbar() {
         <div className="hidden items-center gap-3 md:flex">
           {isAuthenticated && user ? (
             <>
-              <span className="max-w-24 truncate text-sm font-medium text-ink lg:max-w-40" title={user.username}>{user.username}</span>
-              <Button variant="subtle" onClick={logout} leftIcon={<LogOut className="size-4" aria-hidden="true" />}>Log out</Button>
+              <Dropdown
+                trigger={
+                  <button type="button" className="flex items-center gap-2.5 rounded-full border border-outline-variant bg-surface-card py-1 pl-1 pr-3 hover:bg-surface-low" aria-label={`Account menu for ${getDisplayName(user)}`}>
+                    <UserAvatar user={user} className="size-8 text-xs ring-0 ring-offset-0" />
+                    <span className="hidden max-w-32 truncate text-sm font-semibold text-ink lg:block">{user.first_name || user.username}</span>
+                    <ChevronDown className="size-4 text-ink-muted" aria-hidden="true" />
+                  </button>
+                }
+                items={[
+                  { label: 'My workspace', icon: <LayoutDashboard className="size-4" aria-hidden="true" />, onSelect: () => navigate(getRoleHomeRoute(user.role)) },
+                  { label: 'Log out', icon: <LogOut className="size-4" aria-hidden="true" />, variant: 'danger', onSelect: logout },
+                ]}
+              />
             </>
           ) : (
             <>
@@ -73,7 +88,13 @@ export function EventsNavbar() {
             <div className="mt-auto space-y-3 pt-8">
               {isAuthenticated && user ? (
                 <>
-                  <p className="px-1 text-sm text-ink-muted">{user.username}</p>
+                  <div className="flex items-center gap-3 rounded-xl bg-surface-low p-3">
+                    <UserAvatar user={user} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-ink">{getDisplayName(user)}</span>
+                      <span className="block truncate text-xs text-ink-muted">@{user.username}</span>
+                    </span>
+                  </div>
                   <Button variant="subtle" className="w-full" onClick={() => { closeMenu(); logout(); }} leftIcon={<LogOut className="size-4" aria-hidden="true" />}>Log out</Button>
                 </>
               ) : (

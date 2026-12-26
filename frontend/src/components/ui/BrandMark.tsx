@@ -1,12 +1,10 @@
-import { Ticket } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export function BrandMark({ className }: { className?: string }) {
   return (
     <span className={cn('inline-flex shrink-0 items-center gap-2.5', className)}>
-      <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <Ticket className="size-5" aria-hidden="true" />
-      </span>
+      {/* The same file as the browser tab icon, so the two cannot drift apart. */}
+      <img src="/favicon.svg" alt="" className="size-9" />
       <span className="text-xl font-bold tracking-tight" title="Event Ticketing System">ETS</span>
     </span>
   );

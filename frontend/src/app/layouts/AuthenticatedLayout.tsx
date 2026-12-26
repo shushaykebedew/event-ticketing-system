@@ -1,8 +1,6 @@
 import {
   Calendar,
-  ChevronDown,
   LayoutDashboard,
-  LogOut,
   Menu,
   QrCode,
   ShieldCheck,
@@ -15,14 +13,13 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { RouteMotion } from '../../components/motion/RouteMotion';
-import { Badge } from '../../components/ui/Badge';
 import { BrandMark } from '../../components/ui/BrandMark';
 import { Button } from '../../components/ui/Button';
-import { Dropdown, type DropdownItem } from '../../components/ui/Dropdown';
 import { Sheet } from '../../components/ui/Sheet';
+import { UserCard } from '../../features/auth/components/UserCard';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import type { UserRole } from '../../features/auth/types';
-import { getRoleHomeRoute, ROLE_LABELS } from '../../features/auth/utils/roles';
+import { getRoleHomeRoute } from '../../features/auth/utils/roles';
 
 interface NavItem {
   label: string;
@@ -87,23 +84,6 @@ export function AuthenticatedLayout() {
 
   const navItems = getNavItems(user.role, user.is_staff);
 
-  const accountMenuItems: DropdownItem[] = [
-    {
-      label: 'Profile',
-      icon: <UserIcon className="w-4 h-4" aria-hidden="true" />,
-      onSelect: () => navigate(ROLE_PROFILE_ROUTES[user.role]),
-    },
-    {
-      label: 'Log out',
-      icon: <LogOut className="w-4 h-4" aria-hidden="true" />,
-      variant: 'danger',
-      onSelect: () => {
-        logout();
-        navigate('/', { replace: true });
-      },
-    },
-  ];
-
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive
       ? 'flex items-center gap-3 rounded-lg bg-brand-soft px-3 py-2 text-sm font-medium text-brand'
@@ -128,19 +108,30 @@ export function AuthenticatedLayout() {
           );
         })}
       </nav>
-      <Link
-        to="/"
-        onClick={() => setSidebarOpen(false)}
-        className="block rounded-lg bg-surface-low px-3 py-3 text-xs font-medium text-ink-muted hover:text-ink"
-      >
-        Public Event Discovery
-      </Link>
+      <div className="space-y-3">
+        <Link
+          to="/"
+          onClick={() => setSidebarOpen(false)}
+          className="block rounded-lg bg-surface-low px-3 py-3 text-xs font-medium text-ink-muted hover:text-ink"
+        >
+          Public Event Discovery
+        </Link>
+        <UserCard
+          user={user}
+          profileTo={ROLE_PROFILE_ROUTES[user.role]}
+          onNavigate={() => setSidebarOpen(false)}
+          onLogout={() => {
+            logout();
+            navigate('/', { replace: true });
+          }}
+        />
+      </div>
     </div>
   );
 
   return (
     <div className="min-h-screen bg-surface text-ink antialiased flex">
-      <aside className="hidden w-64 shrink-0 bg-surface-card lg:flex lg:flex-col lg:gap-6 lg:p-4">
+      <aside className="hidden w-64 shrink-0 bg-surface-card lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:gap-6 lg:overflow-y-auto lg:p-4">
         <Link to={getRoleHomeRoute(user.role)} className="px-2">
           <BrandMark />
         </Link>
@@ -148,34 +139,24 @@ export function AuthenticatedLayout() {
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-16 bg-surface-card shadow-xs px-4 sm:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Sheet
-              open={sidebarOpen}
-              onOpenChange={setSidebarOpen}
-              desktopBreakpoint={1024}
-              title="Workspace navigation"
-              header={<BrandMark />}
-              trigger={
-                <Button variant="ghost" size="icon" className="size-11 lg:hidden" aria-label="Open navigation menu">
-                  <Menu className="size-5" aria-hidden="true" />
-                </Button>
-              }
-            >
-              {sidebarNavigation}
-            </Sheet>
-            <Badge variant="brand">{ROLE_LABELS[user.role]}</Badge>
-          </div>
-
-          <Dropdown
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 bg-surface-card px-4 shadow-xs sm:px-6 lg:hidden">
+          <Link to={getRoleHomeRoute(user.role)}>
+            <BrandMark />
+          </Link>
+          <Sheet
+            open={sidebarOpen}
+            onOpenChange={setSidebarOpen}
+            desktopBreakpoint={1024}
+            title="Workspace navigation"
+            header={<BrandMark />}
             trigger={
-              <Button variant="subtle" className="px-3">
-                <span className="max-w-[140px] truncate">{user.username}</span>
-                <ChevronDown className="w-4 h-4 text-ink-muted" aria-hidden="true" />
+              <Button variant="ghost" size="icon" className="size-11" aria-label="Open navigation menu">
+                <Menu className="size-5" aria-hidden="true" />
               </Button>
             }
-            items={accountMenuItems}
-          />
+          >
+            {sidebarNavigation}
+          </Sheet>
         </header>
 
         <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8">
