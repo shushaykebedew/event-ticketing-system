@@ -12,3 +12,7 @@ frontend/.env
 backend/staticfiles/
 backend/media/
 
+
+# Playwright
+test-results/
+playwright-report/

@@ -174,7 +174,7 @@ Open `http://localhost:5173`. Run the backend tests inside the stack with `docke
 
 1. Backend system check, migration check and tests against PostgreSQL 16.
 2. Frontend lint, tests and production build.
-3. Docker Compose smoke test: builds the whole stack, then checks the API, a sample photo, the web app and a demo login.
+3. Docker Compose: builds the whole stack, checks the API, a sample photo, the web app and a demo login, then runs the browser test.
 4. On `main` only, publishes `-backend` and `-frontend` images to GitHub Container Registry, tagged `latest` and with the commit SHA.
 
 Delivery stops at the registry because there is no hosting target yet. The published images are **demo images** (development server, demo accounts with public passwords) and must not be exposed to the internet.
@@ -219,6 +219,19 @@ npm run lint
 npm run build
 ```
 
+### End-to-end browser test
+
+One Playwright test buys a ticket, admits it at the door and checks that a second scan is refused. It drives the running application with the sample data:
+
+```bash
+docker compose up --build --detach
+cd frontend
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+Set `PW_CHANNEL=msedge` or `chrome` to use an installed browser instead of downloading one. Each run buys one ticket to the sample jazz evening.
+
 ---
 
 ## 13. API Endpoints Overview
@@ -253,11 +266,12 @@ Interactive documentation is served at `http://localhost:8000/api/docs/` (schema
 
 - **No automatic refunds.** Cancelling an event removes it from public listing, blocks new purchases and payments, and makes its tickets fail at the door. Purchases stay `succeeded`, tickets stay in the attendee's wallet, and any money has to be returned outside the system.
 - **Unpaid purchases never expire.** A `pending` purchase holds no inventory, so it cannot block other buyers. It can be paid later while the event is still on sale and has capacity, at the price recorded when it was created. An administrator can delete it.
+- **Login rate limit:** 10 attempts per minute per address (`LOGIN_RATE_LIMIT`), counted separately in each server process. Behind a reverse proxy, set `NUM_PROXIES`, and use a shared cache with more than one process. The Django admin sign-in is not limited.
 - **Token Revocation:** Logout is client-side; refresh-token rotation and blacklisting are not enabled. Tokens live in `localStorage`.
 - **No purchase-history page** for attendees.
 - **No event categories**, so there is no category filter.
 - **Photos are served by Django only while `DEBUG` is on**, and are not resized.
-- **Frontend tests are a small set** covering check-in, checkout, directory paging and route guards. There are no committed end-to-end browser tests. Business rules are covered by the backend suite.
+- **Frontend tests are a small set** covering check-in, checkout, directory paging and route guards. One browser test covers buying and checking in. Business rules are covered by the backend suite.
 - **Development server in Compose:** the backend container runs `runserver` and seeds demo accounts; it is not a production deployment.
 
 ---
@@ -274,7 +288,7 @@ In order of priority.
 | 2 | Object storage for photos, and automated, restore-tested database backups | Photos stop being served with `DEBUG` off, and sold tickets must survive a lost server |
 | 3 | Real payment provider with signed, idempotent webhooks | No money can be taken without it, and repeated callbacks must not issue tickets twice |
 | 4 | Refresh-token rotation and revocation, tokens in `HttpOnly` cookies | A stolen token currently stays usable after logout |
-| 5 | Rate limits on login, purchase and check-in | Stops password guessing and ticket-code probing |
+| 5 | Rate limits on purchase and check-in, and a shared cache for the login limit | Stops password guessing and ticket-code probing |
 | 6 | Structured logs, error tracking and uptime alerts | A failing door on event night has to be noticed within minutes |
 | 7 | Deploy step in CI/CD with a staging environment and rollback | Fixes must reach production safely and be reversible |
 
