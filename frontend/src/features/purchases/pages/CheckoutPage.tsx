@@ -94,24 +94,29 @@ export function CheckoutPage() {
     return (
       <div className="max-w-2xl mx-auto space-y-6">
         <CheckoutSteps current={3} />
-        <Card className="border-t-4 border-t-primary">
-          <CardContent className="text-center flex flex-col items-center gap-4 py-10">
-            <div className="size-16 rounded-full bg-[#DCFCE7] text-[#14532D] flex items-center justify-center ring-8 ring-[#DCFCE7]/50">
-              <CheckCircle2 className="size-8" aria-hidden="true" />
+        <Card className="overflow-hidden rounded-3xl shadow-xl shadow-slate-900/10">
+          <div className="stage px-6 py-8 text-center flex flex-col items-center gap-3">
+            <div className="size-14 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center justify-center">
+              <CheckCircle2 className="size-7" aria-hidden="true" />
             </div>
-            <div className="space-y-1.5">
-              <Badge variant="success">Payment Succeeded</Badge>
-              <h1 className="text-2xl font-semibold text-ink">
-                Your tickets have been issued
-              </h1>
-              <p className="text-sm text-ink-muted max-w-md">
-                {purchase.quantity}{' '}
-                {purchase.quantity === 1 ? 'ticket has' : 'tickets have'} been
-                issued for {purchase.event.title}.
-              </p>
-            </div>
+            <Badge
+              variant="success"
+              className="border border-emerald-400/25 bg-emerald-500/20 text-emerald-200"
+            >
+              Payment Succeeded
+            </Badge>
+            <h1 className="text-2xl font-bold tracking-tight text-white">
+              Your tickets have been issued
+            </h1>
+            <p className="text-sm text-slate-300 max-w-md">
+              {purchase.quantity}{' '}
+              {purchase.quantity === 1 ? 'ticket has' : 'tickets have'} been
+              issued for {purchase.event.title}.
+            </p>
+          </div>
 
-            <div className="w-full rounded-lg border border-outline-variant bg-surface p-4 text-left space-y-2.5 text-sm">
+          <CardContent className="p-6 sm:p-8 space-y-6">
+            <div className="w-full rounded-2xl border border-outline-variant bg-surface-low/60 p-4 sm:p-5 text-left space-y-3 text-sm">
               <div className="flex justify-between gap-4">
                 <span className="text-ink-muted">Purchase ID</span>
                 <span className="font-mono font-medium text-ink">
@@ -164,10 +169,10 @@ export function CheckoutPage() {
   if (paymentResult?.purchase_status === 'failed') {
     return (
       <div className="max-w-2xl mx-auto space-y-6">
-        <Card>
-          <CardContent className="text-center flex flex-col items-center gap-4 py-10">
-            <div className="w-12 h-12 rounded-full bg-[#FEE2E2] text-[#7F1D1D] flex items-center justify-center">
-              <ShieldAlert className="w-6 h-6" aria-hidden="true" />
+        <Card className="overflow-hidden rounded-3xl shadow-xl shadow-slate-900/10 border-t-4 border-t-red-600">
+          <CardContent className="text-center flex flex-col items-center gap-4 p-6 sm:p-10">
+            <div className="size-14 rounded-2xl bg-[#FEE2E2] text-[#991B1B] flex items-center justify-center">
+              <ShieldAlert className="w-7 h-7" aria-hidden="true" />
             </div>
             <div className="space-y-1.5">
               <Badge variant="danger">Payment Failed</Badge>
@@ -218,7 +223,7 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6">
       <div>
         <BackLink
           to={`/events/${purchase.event.slug}`}
@@ -234,8 +239,8 @@ export function CheckoutPage() {
         actions={<Badge variant="warning">Pending #{purchase.id}</Badge>}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <Card className="lg:col-span-7">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <Card className="rounded-2xl shadow-2xs lg:col-span-7">
           <CardHeader>
             <h2 className="text-base font-semibold text-ink">
               Simulated Payment Outcome
@@ -325,7 +330,7 @@ export function CheckoutPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-t-4 border-t-primary lg:col-span-5">
+        <Card className="overflow-hidden rounded-2xl border-t-4 border-t-primary shadow-2xs lg:col-span-5">
           <CardHeader>
             <h2 className="text-base font-semibold text-ink">
               Purchase Summary
@@ -338,7 +343,7 @@ export function CheckoutPage() {
               </h3>
               <div className="mt-2 space-y-1.5 text-xs text-ink-muted">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <Calendar className="w-3.5 h-3.5 shrink-0 text-brand" aria-hidden="true" />
                   <span className="tabular-nums">
                     {formatEventDate(purchase.event.starts_at)} ·{' '}
                     {formatEventTimeRange(
@@ -348,13 +353,15 @@ export function CheckoutPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <MapPin className="w-3.5 h-3.5 shrink-0 text-brand" aria-hidden="true" />
                   <span>{purchase.event.venue_name}</span>
                 </div>
               </div>
             </div>
 
-            <div className="pt-4 border-t border-outline-variant space-y-2 text-sm">
+            <div className="ticket-tear -mx-6" />
+
+            <div className="space-y-2 text-sm">
               <div className="flex justify-between">
                 <span className="text-ink-muted">Unit Price</span>
                 <span className="text-ink tabular-nums">

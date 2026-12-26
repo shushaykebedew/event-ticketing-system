@@ -20,7 +20,7 @@ export function CreateEventPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-4xl mx-auto space-y-6">
       <BackLink to="/organizer/events" label="Back to My Events" />
 
       <PageHeader
@@ -28,8 +28,8 @@ export function CreateEventPage() {
         description="New events are created as drafts. You can review and publish once details are finalized."
       />
 
-      <Card>
-        <CardContent>
+      <Card className="rounded-2xl shadow-2xs">
+        <CardContent className="p-6 sm:p-8">
           <EventForm
             submitLabel="Create Draft Event"
             isSubmitting={createEvent.isPending}

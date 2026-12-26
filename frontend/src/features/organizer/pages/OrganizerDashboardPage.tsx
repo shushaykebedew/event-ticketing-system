@@ -14,6 +14,7 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { ErrorState } from '../../../components/ui/ErrorState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Skeleton } from '../../../components/ui/Skeleton';
+import { CapacityBar } from '../components/CapacityBar';
 import { StatCard } from '../components/StatCard';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { EventStatusBadge } from '../../events/components/EventStatusBadge';
@@ -169,8 +170,11 @@ export function OrganizerDashboardPage() {
                             event.currency,
                           )}
                         </td>
-                        <td data-label="Sold / Cap" className="text-ink-muted tabular-nums">
-                          {event.tickets_sold} / {event.ticket_quantity}
+                        <td data-label="Sold / Cap">
+                          <CapacityBar
+                            sold={event.tickets_sold}
+                            capacity={event.ticket_quantity}
+                          />
                         </td>
                         <td data-label="Checked In" className="text-ink-muted tabular-nums">
                           {event.checked_in_count}

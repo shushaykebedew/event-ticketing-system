@@ -32,6 +32,7 @@ import {
   formatEventDate,
   formatTicketPrice,
 } from '../../events/utils/formatters';
+import { CapacityBar } from '../components/CapacityBar';
 import { DoorStaffModal } from '../components/DoorStaffModal';
 import { EventDetailsModal } from '../components/EventDetailsModal';
 import {
@@ -235,8 +236,11 @@ export function OrganizerEventsPage() {
                     <td data-label="Price" className="text-ink tabular-nums">
                       {formatTicketPrice(event.ticket_price, event.currency)}
                     </td>
-                    <td data-label="Sold / Cap" className="text-ink-muted tabular-nums">
-                      {event.tickets_sold} / {event.ticket_quantity}
+                    <td data-label="Sold / Cap">
+                      <CapacityBar
+                        sold={event.tickets_sold}
+                        capacity={event.ticket_quantity}
+                      />
                     </td>
                     <td data-label="Checked In" className="text-ink-muted tabular-nums">
                       {event.checked_in_count}

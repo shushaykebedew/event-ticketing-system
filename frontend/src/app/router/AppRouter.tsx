@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
 
 import { AuthenticatedLayout } from '../layouts/AuthenticatedLayout';
 import { PublicContainer, PublicLayout } from '../layouts/PublicLayout';
+import { NotFoundPage } from '../pages/NotFoundPage';
 import { ProtectedRoute } from '../../features/auth/components/ProtectedRoute';
 import { PublicOnlyRoute } from '../../features/auth/components/PublicOnlyRoute';
 import { AuthDialog } from '../../features/auth/components/AuthDialog';
@@ -135,7 +136,11 @@ export function AppRouter() {
           </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route element={<PublicLayout />}>
+          <Route element={<PublicContainer />}>
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+        </Route>
       </Routes>
 
       {authMode && (

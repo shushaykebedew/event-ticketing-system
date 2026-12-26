@@ -78,27 +78,39 @@ export function ProfilePage() {
         />
       ) : null}
 
-      <Card className="overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-outline-variant bg-surface-low/60 px-6 py-5">
+      <Card className="overflow-hidden rounded-3xl shadow-xl shadow-slate-900/10">
+        <div className="stage flex flex-col sm:flex-row sm:items-center justify-between gap-4 px-6 py-6 sm:px-8">
           <div className="flex items-center gap-4 min-w-0">
-            <UserAvatar user={user} className="size-14 text-base shrink-0" />
-            <div className="min-w-0">
-              <h2 className="text-lg font-bold text-ink truncate">
+            <UserAvatar
+              user={user}
+              className="size-16 text-lg shrink-0 ring-2 ring-white/25 ring-offset-0"
+            />
+            <div className="min-w-0 space-y-0.5">
+              <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#c4b8ff]">
+                Account Profile
+              </span>
+              <h2 className="text-xl font-bold text-white truncate">
                 {getDisplayName(user)}
               </h2>
-              <p className="text-sm text-ink-muted truncate">
+              <p className="text-sm text-slate-300 truncate">
                 @{user.username}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="brand">
-              <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
+            <Badge
+              variant="brand"
+              className="border border-white/15 bg-white/10 text-white"
+            >
+              <UserCheck className="w-3.5 h-3.5 text-indigo-300" aria-hidden="true" />
               <span>{ROLE_LABELS[user.role]}</span>
             </Badge>
             {user.is_staff ? (
-              <Badge variant="success">
+              <Badge
+                variant="success"
+                className="border border-emerald-400/25 bg-emerald-500/20 text-emerald-200"
+              >
                 <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>System Admin</span>
               </Badge>
@@ -106,7 +118,7 @@ export function ProfilePage() {
           </div>
         </div>
 
-        <CardContent className="p-6">
+        <CardContent className="p-6 sm:p-8">
           <form
             onSubmit={handleSubmit(onSubmit)}
             noValidate
@@ -136,7 +148,10 @@ export function ProfilePage() {
               />
             </div>
 
-            <div className="pt-4 border-t border-outline-variant/60 flex justify-end">
+            <div className="pt-4 border-t border-outline-variant/60 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-ink-muted">
+                Username and role are managed by system administrators.
+              </p>
               <Button
                 type="submit"
                 isLoading={isSubmitting}
