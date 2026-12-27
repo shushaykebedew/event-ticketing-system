@@ -25,7 +25,7 @@ export function AuthDialog({ mode }: { mode: AuthMode }) {
 
   useEffect(() => {
     if (!closing) return;
-    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : window.matchMedia('(max-width: 767px)').matches ? 330 : 230;
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 230;
     const timeout = window.setTimeout(() => {
       navigate(authReturnPath(background), { replace: true, state: background?.state });
     }, duration);
@@ -42,7 +42,6 @@ export function AuthDialog({ mode }: { mode: AuthMode }) {
 
   return (
     <Modal
-      mobileDrawer
       isOpen={!closing}
       onClose={() => { active.current = false; setClosing(true); }}
       onCloseAutoFocus={(event) => {
@@ -53,7 +52,7 @@ export function AuthDialog({ mode }: { mode: AuthMode }) {
       }}
       title={isRegister ? 'Create your account' : 'Sign in to ETS'}
       description={isRegister ? 'Create an attendee account to browse and book tickets.' : 'Sign in to access your tickets or workspace.'}
-      className="max-w-[440px] p-6 sm:p-7"
+      className="max-w-[440px] p-5 sm:p-7"
     >
       {isLoading ? (
         <div role="status" aria-label="Restoring session" aria-busy="true" className="space-y-4">

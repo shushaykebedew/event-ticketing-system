@@ -48,9 +48,12 @@ export function CoverImageField({ currentUrl, value, onChange, disabled, error }
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>Event photo</Label>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <EventCover src={shown} className="aspect-video w-full rounded-lg sm:w-60" />
-        <div className="space-y-2">
+      <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-outline-variant bg-surface-low/40 p-4 sm:flex-row sm:items-center">
+        <EventCover
+          src={shown}
+          className="aspect-video w-full shrink-0 rounded-xl shadow-2xs ring-1 ring-outline-variant/60 sm:w-56"
+        />
+        <div className="space-y-2.5">
           <input
             id={id}
             type="file"
@@ -61,32 +64,36 @@ export function CoverImageField({ currentUrl, value, onChange, disabled, error }
             aria-describedby={`${id}-message`}
             className="peer sr-only"
           />
-          <div className="flex flex-wrap gap-2 rounded-lg peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+          <div className="flex flex-wrap items-center gap-2.5 rounded-xl peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
             {!disabled && (
               <label
                 htmlFor={id}
-                className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-outline-variant bg-surface-card px-3 text-xs font-semibold text-ink hover:bg-surface-low"
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl bg-brand-soft px-4 text-sm font-semibold text-brand shadow-2xs transition-colors hover:bg-primary hover:text-primary-foreground"
               >
-                <ImagePlus className="size-3.5" aria-hidden="true" />
-                {shown ? 'Change photo' : 'Add photo'}
+                <ImagePlus className="size-4" aria-hidden="true" />
+                <span>{shown ? 'Change photo' : 'Add photo'}</span>
               </label>
             )}
             {!disabled && shown && (
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 leftIcon={<Trash2 className="size-3.5" aria-hidden="true" />}
                 onClick={() => {
                   setFileError(null);
                   onChange(currentUrl ? null : undefined);
                 }}
+                className="h-10 text-red-700 border-red-200 hover:bg-red-50"
               >
                 Remove
               </Button>
             )}
           </div>
-          <p id={`${id}-message`} className={message ? 'text-[13px] text-red-700' : 'text-xs text-ink-muted'}>
-            {message ?? 'JPG, PNG or WebP, up to 5 MB. Wide photos work best.'}
+          <p
+            id={`${id}-message`}
+            className={message ? 'text-[13px] text-red-700' : 'text-xs text-ink-muted'}
+          >
+            {message ?? 'JPG, PNG or WebP · Up to 5 MB · 16:9 wide photos work best.'}
           </p>
         </div>
       </div>

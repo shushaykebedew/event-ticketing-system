@@ -27,7 +27,11 @@ import { EventsFooter } from '../../features/events/components/EventsFooter';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import type { UserRole } from '../../features/auth/types';
 import { getDisplayName } from '../../features/auth/utils/displayName';
-import { getRoleHomeRoute, ROLE_LABELS } from '../../features/auth/utils/roles';
+import {
+  getRoleHomeRoute,
+  ROLE_LABELS,
+  ROLE_PROFILE_ROUTES,
+} from '../../features/auth/utils/roles';
 
 interface NavItem {
   label: string;
@@ -35,12 +39,6 @@ interface NavItem {
   icon: LucideIcon;
   end?: boolean;
 }
-
-const ROLE_PROFILE_ROUTES: Record<UserRole, string> = {
-  attendee: '/attendee/profile',
-  organizer: '/organizer/profile',
-  door_staff: '/door-staff/profile',
-};
 
 function getSidebarNavItems(isStaff: boolean): readonly NavItem[] {
   if (isStaff) {

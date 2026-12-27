@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
 import { LoadingSpinner } from '../../components/ui/LoadingSpinner';
@@ -33,11 +33,47 @@ const DoorStaffCheckInPage = lazy(async () => {
   return { default: page.DoorStaffCheckInPage };
 });
 
+const ROUTE_TITLES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/^\/$/, 'Discover Events'],
+  [/^\/events$/, 'Browse Events'],
+  [/^\/events\/[^/]+$/, 'Event Details'],
+  [/^\/login$/, 'Sign In'],
+  [/^\/register$/, 'Create Account'],
+  [/^\/attendee\/events$/, 'Browse Events'],
+  [/^\/attendee\/checkout$/, 'Checkout'],
+  [/^\/attendee\/tickets$/, 'My Tickets'],
+  [/^\/attendee\/tickets\/[^/]+$/, 'Ticket Pass'],
+  [/^\/attendee\/profile$/, 'Profile Settings'],
+  [/^\/organizer\/dashboard$/, 'Organizer Overview'],
+  [/^\/organizer\/events$/, 'Manage Events'],
+  [/^\/organizer\/events\/new$/, 'Create Event'],
+  [/^\/organizer\/events\/[^/]+\/edit$/, 'Edit Event'],
+  [/^\/organizer\/events\/[^/]+\/tickets$/, 'Event Tickets'],
+  [/^\/organizer\/tickets$/, 'Tickets & Attendees'],
+  [/^\/organizer\/users$/, 'Users & Staff'],
+  [/^\/organizer\/operations$/, 'Purchases & Check-ins'],
+  [/^\/organizer\/profile$/, 'Profile Settings'],
+  [/^\/door-staff\/check-in$/, 'Gate Check-In'],
+  [/^\/door-staff\/profile$/, 'Profile Settings'],
+];
+
+function getDocumentTitle(pathname: string): string {
+  const match = ROUTE_TITLES.find(([pattern]) => pattern.test(pathname));
+  return match ? `${match[1]} · ETS` : 'ETS — Event Ticketing System';
+}
+
 export function AppRouter() {
   const location = useLocation();
   const authMode = getAuthMode(location.pathname);
   // Sign-in opens as a dialog over the public page it was requested from.
   const background = getAuthBackground(location);
+
+  useEffect(() => {
+    document.title = getDocumentTitle(location.pathname);
+    if (!background) {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [location.pathname, background]);
 
   return (
     <>

@@ -12,6 +12,12 @@ const ROLE_HOME_ROUTES: Record<UserRole, string> = {
   door_staff: '/door-staff/check-in',
 };
 
+export const ROLE_PROFILE_ROUTES: Record<UserRole, string> = {
+  attendee: '/attendee/profile',
+  organizer: '/organizer/profile',
+  door_staff: '/door-staff/profile',
+};
+
 const ROLE_ROUTE_PREFIXES: Record<UserRole, string> = {
   attendee: '/attendee',
   organizer: '/organizer',

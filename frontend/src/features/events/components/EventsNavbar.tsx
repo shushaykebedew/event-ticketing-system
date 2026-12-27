@@ -1,4 +1,4 @@
-import { ChevronDown, LayoutDashboard, LogOut, Menu } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, Menu, User as UserIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { BrandMark } from '../../../components/ui/BrandMark';
@@ -7,9 +7,10 @@ import { Dropdown } from '../../../components/ui/Dropdown';
 import { Sheet } from '../../../components/ui/Sheet';
 import { AuthLink } from '../../auth/components/AuthLink';
 import { UserAvatar } from '../../auth/components/UserAvatar';
+import { UserCard } from '../../auth/components/UserCard';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { getDisplayName } from '../../auth/utils/displayName';
-import { getRoleHomeRoute } from '../../auth/utils/roles';
+import { getRoleHomeRoute, ROLE_PROFILE_ROUTES } from '../../auth/utils/roles';
 
 export function EventsNavbar() {
   const { user, isAuthenticated, logout } = useAuth();
@@ -18,8 +19,8 @@ export function EventsNavbar() {
   const navigate = useNavigate();
   const links = [
     { to: '/', label: 'Discover', end: true },
-    { to: '/events', label: 'Browse events', end: false },
-    ...(isAuthenticated && user ? [{ to: getRoleHomeRoute(user.role), label: 'My workspace', end: false }] : []),
+    { to: '/events', label: 'Browse Events', end: false },
+    ...(isAuthenticated && user ? [{ to: getRoleHomeRoute(user.role), label: 'My Workspace', end: false }] : []),
   ];
 
   function closeMenu() { setMobileOpen(false); }
@@ -73,6 +74,7 @@ export function EventsNavbar() {
                 }
                 items={[
                   { label: 'My workspace', icon: <LayoutDashboard className="size-4" aria-hidden="true" />, onSelect: () => navigate(getRoleHomeRoute(user.role)) },
+                  { label: 'Profile settings', icon: <UserIcon className="size-4" aria-hidden="true" />, onSelect: () => navigate(ROLE_PROFILE_ROUTES[user.role]) },
                   { label: 'Log out', icon: <LogOut className="size-4" aria-hidden="true" />, variant: 'danger', separator: true, onSelect: logout },
                 ]}
               />
@@ -107,16 +109,15 @@ export function EventsNavbar() {
             </nav>
             <div className="mt-auto space-y-3 pt-8">
               {isAuthenticated && user ? (
-                <>
-                  <div className="flex items-center gap-3 rounded-xl bg-surface-low p-3">
-                    <UserAvatar user={user} />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-ink">{getDisplayName(user)}</span>
-                      <span className="block truncate text-xs text-ink-muted">@{user.username}</span>
-                    </span>
-                  </div>
-                  <Button variant="subtle" className="w-full" onClick={() => { closeMenu(); logout(); }} leftIcon={<LogOut className="size-4" aria-hidden="true" />}>Log out</Button>
-                </>
+                <UserCard
+                  user={user}
+                  profileTo={ROLE_PROFILE_ROUTES[user.role]}
+                  onNavigate={closeMenu}
+                  onLogout={() => {
+                    closeMenu();
+                    logout();
+                  }}
+                />
               ) : (
                 <div className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2">
                   <Button asChild variant="subtle"><AuthLink mode="login" onClick={openAuthFromMenu}>Sign in</AuthLink></Button>
