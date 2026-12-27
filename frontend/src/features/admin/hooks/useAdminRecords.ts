@@ -11,7 +11,9 @@ import {
   deleteAdminCheckInRequest,
   deleteAdminPurchaseRequest,
   deleteAdminTicketRequest,
+  fetchAdminCheckIn,
   fetchAdminCheckIns,
+  fetchAdminPurchase,
   fetchAdminPurchases,
 } from '../api/adminApi';
 import type { AdminCheckIn, AdminListParams, AdminPurchase } from '../types';
@@ -24,11 +26,27 @@ export function useAdminPurchases(params: AdminListParams) {
   });
 }
 
+export function useAdminPurchase(purchaseId: number | undefined) {
+  return useQuery<AdminPurchase, ApiClientError>({
+    queryKey: ['admin', 'purchases', 'detail', purchaseId],
+    queryFn: () => fetchAdminPurchase(purchaseId!),
+    enabled: Number.isFinite(purchaseId) && (purchaseId ?? 0) > 0,
+  });
+}
+
 export function useAdminCheckIns(params: AdminListParams) {
   return useQuery<Page<AdminCheckIn>, ApiClientError>({
     queryKey: ['admin', 'checkins', params],
     queryFn: () => fetchAdminCheckIns(params),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminCheckIn(checkInId: number | undefined) {
+  return useQuery<AdminCheckIn, ApiClientError>({
+    queryKey: ['admin', 'checkins', 'detail', checkInId],
+    queryFn: () => fetchAdminCheckIn(checkInId!),
+    enabled: Number.isFinite(checkInId) && (checkInId ?? 0) > 0,
   });
 }
 

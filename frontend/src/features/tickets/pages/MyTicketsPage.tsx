@@ -1,4 +1,4 @@
-import { Calendar, Check, Copy, MapPin, QrCode, Ticket } from 'lucide-react';
+import { CalendarDays, Check, Copy, MapPin, QrCode, Ticket } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -128,7 +128,7 @@ export function MyTicketsPage() {
                   </div>
                   <div className="space-y-1 text-xs">
                     <p className="flex items-center gap-1.5 font-medium text-brand tabular-nums">
-                      <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
+                      <CalendarDays className="size-3.5 shrink-0" aria-hidden="true" />
                       <span>{formatEventShortDateTime(ticket.starts_at)}</span>
                     </p>
                     <p className="flex items-center gap-1.5 text-ink-muted">

@@ -12,10 +12,10 @@ import {
   useEventDoorStaff,
   useSetEventDoorStaff,
 } from '../hooks/useOrganizerEvents';
-import type { OrganizerEvent } from '../types';
+import type { PublicEvent } from '../../events/types';
 
 interface DoorStaffModalProps {
-  event: OrganizerEvent;
+  event: PublicEvent;
   onClose: () => void;
   onSaved: (message: string) => void;
 }

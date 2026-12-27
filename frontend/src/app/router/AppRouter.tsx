@@ -12,14 +12,19 @@ import { AuthDialog } from '../../features/auth/components/AuthDialog';
 import { getAuthBackground, getAuthMode } from '../../features/auth/utils/authDialog';
 import { ProfilePage } from '../../features/auth/pages/ProfilePage';
 import { UsersPage } from '../../features/users/pages/UsersPage';
+import { UserDetailPage } from '../../features/users/pages/UserDetailPage';
 import { BrowseEventsPage } from '../../features/events/pages/BrowseEventsPage';
 import { EventDetailsPage } from '../../features/events/pages/EventDetailsPage';
 import { EventDiscoveryPage } from '../../features/events/pages/EventDiscoveryPage';
 import { CreateEventPage } from '../../features/organizer/pages/CreateEventPage';
 import { EditEventPage } from '../../features/organizer/pages/EditEventPage';
 import { OrganizerDashboardPage } from '../../features/organizer/pages/OrganizerDashboardPage';
+import { OrganizerEventDetailPage } from '../../features/organizer/pages/OrganizerEventDetailPage';
 import { OrganizerEventsPage } from '../../features/organizer/pages/OrganizerEventsPage';
+import { OrganizerTicketDetailPage } from '../../features/organizer/pages/OrganizerTicketDetailPage';
 import { OrganizerTicketsPage } from '../../features/organizer/pages/OrganizerTicketsPage';
+import { AdminCheckInDetailPage } from '../../features/admin/pages/AdminCheckInDetailPage';
+import { AdminPurchaseDetailPage } from '../../features/admin/pages/AdminPurchaseDetailPage';
 import { SystemAdminOperationsPage } from '../../features/admin/pages/SystemAdminOperationsPage';
 import { CheckoutPage } from '../../features/purchases/pages/CheckoutPage';
 import { MyTicketsPage } from '../../features/tickets/pages/MyTicketsPage';
@@ -47,11 +52,16 @@ const ROUTE_TITLES: ReadonlyArray<readonly [RegExp, string]> = [
   [/^\/organizer\/dashboard$/, 'Organizer Overview'],
   [/^\/organizer\/events$/, 'Manage Events'],
   [/^\/organizer\/events\/new$/, 'Create Event'],
+  [/^\/organizer\/events\/[^/]+$/, 'Event Details'],
   [/^\/organizer\/events\/[^/]+\/edit$/, 'Edit Event'],
   [/^\/organizer\/events\/[^/]+\/tickets$/, 'Event Tickets'],
   [/^\/organizer\/tickets$/, 'Tickets & Attendees'],
+  [/^\/organizer\/tickets\/\d+$/, 'Ticket Details'],
   [/^\/organizer\/users$/, 'Users & Staff'],
+  [/^\/organizer\/users\/\d+$/, 'User Details'],
   [/^\/organizer\/operations$/, 'Purchases & Check-ins'],
+  [/^\/organizer\/operations\/purchases\/\d+$/, 'Purchase Details'],
+  [/^\/organizer\/operations\/check-ins\/\d+$/, 'Check-In Details'],
   [/^\/organizer\/profile$/, 'Profile Settings'],
   [/^\/door-staff\/check-in$/, 'Gate Check-In'],
   [/^\/door-staff\/profile$/, 'Profile Settings'],
@@ -121,6 +131,10 @@ export function AppRouter() {
               element={<CreateEventPage />}
             />
             <Route
+              path="/organizer/events/:slug"
+              element={<OrganizerEventDetailPage />}
+            />
+            <Route
               path="/organizer/events/:slug/edit"
               element={<EditEventPage />}
             />
@@ -133,12 +147,28 @@ export function AppRouter() {
               element={<OrganizerTicketsPage />}
             />
             <Route
+              path="/organizer/tickets/:ticketId"
+              element={<OrganizerTicketDetailPage />}
+            />
+            <Route
               path="/organizer/users"
               element={<UsersPage />}
             />
             <Route
+              path="/organizer/users/:userId"
+              element={<UserDetailPage />}
+            />
+            <Route
               path="/organizer/operations"
               element={<SystemAdminOperationsPage />}
+            />
+            <Route
+              path="/organizer/operations/purchases/:purchaseId"
+              element={<AdminPurchaseDetailPage />}
+            />
+            <Route
+              path="/organizer/operations/check-ins/:checkInId"
+              element={<AdminCheckInDetailPage />}
             />
             <Route
               path="/organizer/profile"

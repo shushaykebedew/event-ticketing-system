@@ -1,12 +1,13 @@
-import { Send, Users, XCircle } from 'lucide-react';
+import { CalendarX2, ExternalLink, Eye, MoreHorizontal, Send, Ticket } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { BackLink } from '../../../components/ui/BackLink';
 import { Button } from '../../../components/ui/Button';
 import { Card, CardContent } from '../../../components/ui/Card';
-import { ErrorState } from '../../../components/ui/ErrorState';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
+import { Dropdown, type DropdownItem } from '../../../components/ui/Dropdown';
+import { ErrorState } from '../../../components/ui/ErrorState';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { Toast, type Feedback } from '../../../components/ui/Toast';
@@ -90,52 +91,65 @@ export function EditEventPage() {
         <>
           <PageHeader
             title={event.title}
-            description={`Slug: /${event.slug}`}
-            actions={
-              <div className="flex flex-wrap items-center gap-3">
-                <EventStatusBadge status={event.status} />
-                {event.status === 'draft' ? (
-                  <Button
-                    size="sm"
-                    onClick={() => setPublishModalOpen(true)}
-                    leftIcon={<Send className="w-3.5 h-3.5" aria-hidden="true" />}
-                  >
-                    Publish Event
-                  </Button>
-                ) : null}
-                {event.status === 'published' ? (
-                  <Link
-                    to={`/events/${event.slug}`}
-                    className="text-xs font-medium text-brand hover:underline"
-                  >
-                    View Public Page
-                  </Link>
-                ) : null}
-                <Link
-                  to={`/organizer/events/${event.slug}/tickets`}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink hover:underline"
-                >
-                  <Users className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Attendees</span>
-                </Link>
-                {event.status !== 'cancelled' ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setCancelModalOpen(true)}
-                    leftIcon={
-                      <XCircle
-                        className="w-3.5 h-3.5 text-[#B91C1C]"
-                        aria-hidden="true"
-                      />
+            description={`/${event.slug}`}
+            actions={(() => {
+              const moreItems: DropdownItem[] = [
+                {
+                  label: 'View Event Overview',
+                  icon: <Eye className="w-4 h-4" aria-hidden="true" />,
+                  onSelect: () => navigate(`/organizer/events/${event.slug}`),
+                },
+                {
+                  label: 'View Tickets',
+                  icon: <Ticket className="w-4 h-4" aria-hidden="true" />,
+                  onSelect: () =>
+                    navigate(`/organizer/events/${event.slug}/tickets`),
+                },
+              ];
+              if (event.status === 'published') {
+                moreItems.push({
+                  label: 'View Public Page',
+                  icon: <ExternalLink className="w-4 h-4" aria-hidden="true" />,
+                  onSelect: () => navigate(`/events/${event.slug}`),
+                });
+              }
+              if (event.status !== 'cancelled') {
+                moreItems.push({
+                  label: 'Cancel Event',
+                  icon: <CalendarX2 className="w-4 h-4" aria-hidden="true" />,
+                  variant: 'danger',
+                  separator: true,
+                  onSelect: () => setCancelModalOpen(true),
+                });
+              }
+              return (
+                <div className="flex items-center gap-2.5">
+                  <EventStatusBadge status={event.status} />
+                  {event.status === 'draft' ? (
+                    <Button
+                      size="sm"
+                      onClick={() => setPublishModalOpen(true)}
+                      leftIcon={<Send className="w-3.5 h-3.5" aria-hidden="true" />}
+                    >
+                      Publish
+                    </Button>
+                  ) : null}
+                  <Dropdown
+                    align="right"
+                    items={moreItems}
+                    trigger={
+                      <button
+                        type="button"
+                        aria-label="More event actions"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-outline-variant bg-surface-card text-ink-muted hover:bg-surface-low hover:text-ink transition-colors cursor-pointer"
+                      >
+                        <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+                      </button>
                     }
-                    className="text-[#B91C1C] border-[#FCA5A5] hover:bg-rose-50"
-                  >
-                    Cancel Event
-                  </Button>
-                ) : null}
-              </div>
-            }
+                  />
+                </div>
+              );
+            })()}
           />
 
           {feedback ? (

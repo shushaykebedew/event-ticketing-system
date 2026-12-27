@@ -201,6 +201,18 @@ class EventDoorStaffView(OwnedEventView):
         )
 
 
+def _organizer_ticket_queryset(user):
+    queryset = Ticket.objects.select_related(
+        "event",
+        "attendee",
+        "purchase",
+        "checkin__checked_in_by",
+    ).order_by("-issued_at", "-id")
+    if not user.is_system_admin:
+        queryset = queryset.filter(event__organizer=user)
+    return queryset
+
+
 class OrganizerTicketListView(generics.ListAPIView):
     serializer_class = OrganizerTicketSerializer
     permission_classes = [IsAuthenticated, IsOrganizer]
@@ -215,14 +227,7 @@ class OrganizerTicketListView(generics.ListAPIView):
     ]
 
     def get_queryset(self):
-        queryset = Ticket.objects.select_related(
-            "event",
-            "attendee",
-            "purchase",
-            "checkin__checked_in_by",
-        ).order_by("-issued_at", "-id")
-        if not self.request.user.is_system_admin:
-            queryset = queryset.filter(event__organizer=self.request.user)
+        queryset = _organizer_ticket_queryset(self.request.user)
         params = self.request.query_params
         if params.get("event"):
             queryset = queryset.filter(event__slug=params["event"])
@@ -231,6 +236,14 @@ class OrganizerTicketListView(generics.ListAPIView):
                 checkin__isnull=params["checked_in"] == "false"
             )
         return queryset
+
+
+class OrganizerTicketDetailView(generics.RetrieveAPIView):
+    serializer_class = OrganizerTicketSerializer
+    permission_classes = [IsAuthenticated, IsOrganizer]
+
+    def get_queryset(self):
+        return _organizer_ticket_queryset(self.request.user)
 
 
 class EventTicketListView(OrganizerTicketListView):

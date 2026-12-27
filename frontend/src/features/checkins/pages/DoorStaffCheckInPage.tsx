@@ -4,7 +4,6 @@ import {
   CalendarDays,
   Keyboard,
   MapPin,
-  QrCode,
   ShieldCheck,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -218,7 +217,7 @@ export function DoorStaffCheckInPage() {
 
           <div className="rounded-2xl border border-outline-variant bg-surface-card p-5 space-y-3 text-xs text-ink-muted">
             <div className="flex items-center gap-2 font-semibold text-ink">
-              <QrCode className="w-4 h-4 text-brand" aria-hidden="true" />
+              <ShieldCheck className="w-4 h-4 text-brand" aria-hidden="true" />
               <span>Gate Verification Rules</span>
             </div>
             <ul className="space-y-2 leading-relaxed">

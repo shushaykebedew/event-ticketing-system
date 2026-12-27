@@ -1,13 +1,11 @@
-import { Eye, QrCode, Trash2 } from 'lucide-react';
+import { Eye, RotateCcw, TicketCheck } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
-import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
-import { DetailItem, DetailList } from '../../../components/ui/DetailList';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { ErrorState } from '../../../components/ui/ErrorState';
-import { Modal } from '../../../components/ui/Modal';
 import { Pagination } from '../../../components/ui/Pagination';
 import { RowAction } from '../../../components/ui/RowAction';
 import { TableSkeleton } from '../../../components/ui/TableSkeleton';
@@ -23,7 +21,7 @@ interface CheckInsPanelProps {
 }
 
 export function CheckInsPanel({ search, onResult }: CheckInsPanelProps) {
-  const [viewTarget, setViewTarget] = useState<AdminCheckIn | null>(null);
+  const navigate = useNavigate();
   const [deleteTarget, setDeleteTarget] = useState<AdminCheckIn | null>(null);
   const [page, setPage] = usePageState(search);
   const { data, isLoading, isError, error, refetch } = useAdminCheckIns({
@@ -51,7 +49,7 @@ export function CheckInsPanel({ search, onResult }: CheckInsPanelProps) {
     <>
       {records.length === 0 ? (
         <EmptyState
-          icon={<QrCode className="w-5 h-5" aria-hidden="true" />}
+          icon={<TicketCheck className="w-5 h-5" aria-hidden="true" />}
           title="No check-ins found"
           description="No gate check-in records match your current search."
         />
@@ -96,10 +94,12 @@ export function CheckInsPanel({ search, onResult }: CheckInsPanelProps) {
                         <RowAction
                           icon={Eye}
                           label="View"
-                          onClick={() => setViewTarget(c)}
+                          onClick={() =>
+                            navigate(`/organizer/operations/check-ins/${c.id}`)
+                          }
                         />
                         <RowAction
-                          icon={Trash2}
+                          icon={RotateCcw}
                           label="Revoke"
                           tone="danger"
                           onClick={() => setDeleteTarget(c)}
@@ -115,39 +115,6 @@ export function CheckInsPanel({ search, onResult }: CheckInsPanelProps) {
       )}
 
       <Pagination page={page} count={data?.count ?? 0} onChange={setPage} />
-
-      {viewTarget ? (
-        <Modal
-          onClose={() => setViewTarget(null)}
-          title="Check-In Record"
-          description={`Ticket UUID: ${viewTarget.ticket_code}`}
-        >
-          <div className="space-y-4">
-            <DetailList>
-              <DetailItem label="Record ID">
-                #{viewTarget.id}
-              </DetailItem>
-              <DetailItem label="Event">
-                {viewTarget.event_title}
-              </DetailItem>
-              <DetailItem label="Attendee">
-                @{viewTarget.attendee_username}
-              </DetailItem>
-              <DetailItem label="Checked In By">
-                @{viewTarget.checked_in_by_username}
-              </DetailItem>
-              <DetailItem label="Timestamp" wide>
-                {formatEventShortDateTime(viewTarget.checked_in_at)}
-              </DetailItem>
-            </DetailList>
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={() => setViewTarget(null)}>
-                Close
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      ) : null}
 
       {deleteTarget ? (
         <ConfirmDialog

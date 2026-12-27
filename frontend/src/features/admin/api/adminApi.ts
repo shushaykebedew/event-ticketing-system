@@ -12,6 +12,15 @@ export async function fetchAdminPurchases(
   return data;
 }
 
+export async function fetchAdminPurchase(
+  purchaseId: number,
+): Promise<AdminPurchase> {
+  const { data } = await apiClient.get<AdminPurchase>(
+    `/tickets/admin/purchases/${purchaseId}/`,
+  );
+  return data;
+}
+
 export async function deleteAdminPurchaseRequest(
   purchaseId: number,
 ): Promise<void> {
@@ -30,6 +39,13 @@ export async function fetchAdminCheckIns(
   const { data } = await apiClient.get<Page<AdminCheckIn>>('/checkins/', {
     params,
   });
+  return data;
+}
+
+export async function fetchAdminCheckIn(
+  checkInId: number,
+): Promise<AdminCheckIn> {
+  const { data } = await apiClient.get<AdminCheckIn>(`/checkins/${checkInId}/`);
   return data;
 }
 

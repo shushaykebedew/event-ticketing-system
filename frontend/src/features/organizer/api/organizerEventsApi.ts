@@ -115,6 +115,15 @@ export async function fetchOrganizerTickets({
   return data;
 }
 
+export async function fetchOrganizerTicket(
+  ticketId: number,
+): Promise<OrganizerTicket> {
+  const { data } = await apiClient.get<OrganizerTicket>(
+    `/events/mine/tickets/${ticketId}/`,
+  );
+  return data;
+}
+
 export async function deleteEventRequest(slug: string): Promise<void> {
   await apiClient.delete(`/events/${encodeURIComponent(slug)}/`);
 }

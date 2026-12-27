@@ -1,14 +1,13 @@
 import { Eye, Shield, Trash2, UserCog, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
 import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
-import { DetailItem, DetailList } from '../../../components/ui/DetailList';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { ErrorState } from '../../../components/ui/ErrorState';
-import { Modal } from '../../../components/ui/Modal';
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Pagination } from '../../../components/ui/Pagination';
 import { RowAction } from '../../../components/ui/RowAction';
@@ -67,11 +66,11 @@ function ActiveBadge({ active }: { active: boolean }) {
 
 export function UsersPage() {
   const { user: currentUser } = useAuth();
+  const navigate = useNavigate();
   const isSystemAdmin = Boolean(currentUser?.is_staff);
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [createOpen, setCreateOpen] = useState(false);
-  const [viewTarget, setViewTarget] = useState<ManagedUser | null>(null);
   const [editTarget, setEditTarget] = useState<ManagedUser | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ManagedUser | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -184,7 +183,7 @@ export function UsersPage() {
                           <RowAction
                             icon={Eye}
                             label="View"
-                            onClick={() => setViewTarget(u)}
+                            onClick={() => navigate(`/organizer/users/${u.id}`)}
                           />
                           <RowAction
                             icon={UserCog}
@@ -240,53 +239,6 @@ export function UsersPage() {
             });
           }}
         />
-      ) : null}
-
-      {viewTarget ? (
-        <Modal
-          onClose={() => setViewTarget(null)}
-          title={`User: @${viewTarget.username}`}
-          description="Complete user profile and role permissions."
-        >
-          <div className="space-y-4">
-            <DetailList>
-              <DetailItem label="User ID">
-                #{viewTarget.id}
-              </DetailItem>
-              <DetailItem label="Username">
-                @{viewTarget.username}
-              </DetailItem>
-              <DetailItem label="Full Name">
-                {fullName(viewTarget) || '—'}
-              </DetailItem>
-              <DetailItem label="Email">
-                {viewTarget.email}
-              </DetailItem>
-              <DetailItem label="Role">
-                <RoleBadges user={viewTarget} />
-              </DetailItem>
-              <DetailItem label="Status">
-                <ActiveBadge active={viewTarget.is_active} />
-              </DetailItem>
-              <DetailItem label="Date Joined" wide>
-                {formatEventDate(viewTarget.date_joined)}
-              </DetailItem>
-            </DetailList>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setViewTarget(null)}>
-                Close
-              </Button>
-              <Button
-                onClick={() => {
-                  setViewTarget(null);
-                  setEditTarget(viewTarget);
-                }}
-              >
-                Edit User
-              </Button>
-            </div>
-          </div>
-        </Modal>
       ) : null}
 
       {deleteTarget ? (

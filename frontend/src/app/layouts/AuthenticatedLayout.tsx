@@ -1,14 +1,15 @@
 import {
   ArrowUpRight,
-  Calendar,
+  CalendarDays,
   ChevronDown,
   Compass,
   LayoutDashboard,
   LogOut,
   Menu,
-  QrCode,
+  ScanLine,
   ShieldCheck,
   Ticket,
+  UserCheck,
   User as UserIcon,
   Users,
   type LucideIcon,
@@ -49,7 +50,7 @@ function getSidebarNavItems(isStaff: boolean): readonly NavItem[] {
         icon: LayoutDashboard,
         end: true,
       },
-      { label: 'All Events', to: '/organizer/events', icon: Calendar },
+      { label: 'All Events', to: '/organizer/events', icon: CalendarDays },
       {
         label: 'Tickets & Attendees',
         to: '/organizer/tickets',
@@ -71,23 +72,23 @@ function getSidebarNavItems(isStaff: boolean): readonly NavItem[] {
       icon: LayoutDashboard,
       end: true,
     },
-    { label: 'My Events', to: '/organizer/events', icon: Calendar },
+    { label: 'My Events', to: '/organizer/events', icon: CalendarDays },
     { label: 'Tickets & Attendees', to: '/organizer/tickets', icon: Ticket },
-    { label: 'Door Staff', to: '/organizer/users', icon: Users },
+    { label: 'Door Staff', to: '/organizer/users', icon: UserCheck },
   ];
 }
 
 function getTopNavItems(role: UserRole): readonly NavItem[] {
   if (role === 'door_staff') {
     return [
-      { label: 'Gate Check-In', to: '/door-staff/check-in', icon: QrCode },
+      { label: 'Gate Check-In', to: '/door-staff/check-in', icon: ScanLine },
       { label: 'Public Events', to: '/', icon: Compass, end: true },
     ];
   }
 
   return [
     { label: 'Discover', to: '/', icon: Compass, end: true },
-    { label: 'Browse Events', to: '/attendee/events', icon: Calendar },
+    { label: 'Browse Events', to: '/attendee/events', icon: CalendarDays },
     { label: 'My Tickets', to: '/attendee/tickets', icon: Ticket },
   ];
 }
@@ -276,8 +277,8 @@ export function AuthenticatedLayout() {
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive
-      ? 'group flex items-center gap-3 rounded-xl bg-gradient-to-r from-[#5b43d6] to-[#4f46e5] px-3.5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_22px_-8px_rgba(91,67,214,0.8)] ring-1 ring-white/15'
-      : 'group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-400 hover:bg-white/[0.06] hover:text-slate-100 transition-colors duration-150';
+      ? 'group relative flex items-center gap-3 rounded-xl bg-indigo-500/15 px-3.5 py-2.5 text-sm font-semibold text-white ring-1 ring-indigo-400/25 before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r-full before:bg-indigo-400'
+      : 'group flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-400 hover:bg-white/[0.05] hover:text-slate-100 transition-colors duration-150';
 
   const sidebarNavigation = (
     <div className="flex flex-1 flex-col justify-between gap-6">
@@ -292,11 +293,17 @@ export function AuthenticatedLayout() {
               onClick={() => setNavOpen(false)}
               className={navLinkClass}
             >
-              <Icon
-                className="size-4 shrink-0 transition-transform duration-150 group-hover:scale-105"
-                aria-hidden="true"
-              />
-              <span className="truncate">{item.label}</span>
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={`size-4 shrink-0 transition-colors duration-150 ${
+                      isActive ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-200'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{item.label}</span>
+                </>
+              )}
             </NavLink>
           );
         })}

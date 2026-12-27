@@ -1,5 +1,6 @@
-import { QrCode, Receipt } from 'lucide-react';
+import { Receipt, TicketCheck } from 'lucide-react';
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { PageHeader } from '../../../components/ui/PageHeader';
 import { Button } from '../../../components/ui/Button';
@@ -13,9 +14,17 @@ import { useAdminCheckIns, useAdminPurchases } from '../hooks/useAdminRecords';
 type OperationsTab = 'purchases' | 'checkins';
 
 export function SystemAdminOperationsPage() {
-  const [activeTab, setActiveTab] = useState<OperationsTab>('purchases');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: OperationsTab =
+    searchParams.get('tab') === 'checkins' ? 'checkins' : 'purchases';
   const [searchQuery, setSearchQuery] = useState('');
   const [feedback, setFeedback] = useState<Feedback | null>(null);
+
+  function setActiveTab(tab: OperationsTab) {
+    setSearchParams(tab === 'checkins' ? { tab: 'checkins' } : {}, {
+      replace: true,
+    });
+  }
   // Only the totals are needed here, for the tab labels.
   const { data: purchases } = useAdminPurchases({ page_size: 1 });
   const { data: checkIns } = useAdminCheckIns({ page_size: 1 });
@@ -62,7 +71,7 @@ export function SystemAdminOperationsPage() {
             variant={activeTab === 'checkins' ? 'primary' : 'outline'}
             size="sm"
           >
-            <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
+            <TicketCheck className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Check-ins ({checkIns?.count ?? 0})</span>
           </Button>
         </div>

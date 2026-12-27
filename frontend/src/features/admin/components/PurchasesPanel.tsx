@@ -1,14 +1,12 @@
 import { Eye, Receipt, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { Badge, type BadgeVariant } from '../../../components/ui/Badge';
-import { Button } from '../../../components/ui/Button';
 import { Card } from '../../../components/ui/Card';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
-import { DetailItem, DetailList } from '../../../components/ui/DetailList';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { ErrorState } from '../../../components/ui/ErrorState';
-import { Modal } from '../../../components/ui/Modal';
 import { Pagination } from '../../../components/ui/Pagination';
 import { RowAction } from '../../../components/ui/RowAction';
 import { TableSkeleton } from '../../../components/ui/TableSkeleton';
@@ -38,7 +36,7 @@ interface PurchasesPanelProps {
 }
 
 export function PurchasesPanel({ search, onResult }: PurchasesPanelProps) {
-  const [viewTarget, setViewTarget] = useState<AdminPurchase | null>(null);
+  const navigate = useNavigate();
   const [deleteTarget, setDeleteTarget] = useState<AdminPurchase | null>(null);
   const [page, setPage] = usePageState(search);
   const { data, isLoading, isError, error, refetch } = useAdminPurchases({
@@ -119,7 +117,9 @@ export function PurchasesPanel({ search, onResult }: PurchasesPanelProps) {
                         <RowAction
                           icon={Eye}
                           label="View"
-                          onClick={() => setViewTarget(p)}
+                          onClick={() =>
+                            navigate(`/organizer/operations/purchases/${p.id}`)
+                          }
                         />
                         {p.status !== 'succeeded' && p.tickets_count === 0 ? (
                           <RowAction
@@ -140,44 +140,6 @@ export function PurchasesPanel({ search, onResult }: PurchasesPanelProps) {
       )}
 
       <Pagination page={page} count={data?.count ?? 0} onChange={setPage} />
-
-      {viewTarget ? (
-        <Modal
-          onClose={() => setViewTarget(null)}
-          title={`Purchase #${viewTarget.id}`}
-        >
-          <div className="space-y-4">
-            <DetailList>
-              <DetailItem label="Attendee">
-                @{viewTarget.attendee_username}
-              </DetailItem>
-              <DetailItem label="Email">
-                {viewTarget.attendee_email}
-              </DetailItem>
-              <DetailItem label="Event">
-                {viewTarget.event_title}
-              </DetailItem>
-              <DetailItem label="Quantity">
-                {viewTarget.quantity} ({viewTarget.tickets_count} tickets issued)
-              </DetailItem>
-              <DetailItem label="Total Amount">
-                {formatTicketPrice(
-                  viewTarget.total_amount,
-                  viewTarget.event_currency,
-                )}
-              </DetailItem>
-              <DetailItem label="Status">
-                <PurchaseStatusBadge status={viewTarget.status} />
-              </DetailItem>
-            </DetailList>
-            <div className="flex justify-end">
-              <Button variant="outline" onClick={() => setViewTarget(null)}>
-                Close
-              </Button>
-            </div>
-          </div>
-        </Modal>
-      ) : null}
 
       {deleteTarget ? (
         <ConfirmDialog

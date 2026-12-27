@@ -10,6 +10,7 @@ import type { Page } from '../../../types/api';
 import {
   createManagedUserRequest,
   deleteManagedUserRequest,
+  fetchManagedUserRequest,
   fetchManagedUsersRequest,
   updateManagedUserRequest,
 } from '../api/usersApi';
@@ -27,6 +28,14 @@ export function useUsers(params: ManagedUsersParams) {
     queryKey: [...USERS_QUERY_KEY, params],
     queryFn: () => fetchManagedUsersRequest(params),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useUser(userId: number | undefined) {
+  return useQuery<ManagedUser, ApiClientError>({
+    queryKey: [...USERS_QUERY_KEY, 'detail', userId],
+    queryFn: () => fetchManagedUserRequest(userId!),
+    enabled: Number.isFinite(userId) && (userId ?? 0) > 0,
   });
 }
 

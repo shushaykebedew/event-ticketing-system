@@ -16,6 +16,13 @@ export async function fetchManagedUsersRequest(
   return data;
 }
 
+export async function fetchManagedUserRequest(
+  userId: number,
+): Promise<ManagedUser> {
+  const { data } = await apiClient.get<ManagedUser>(`/auth/users/${userId}/`);
+  return data;
+}
+
 export async function createManagedUserRequest(
   payload: CreateManagedUserInput,
 ): Promise<ManagedUser> {

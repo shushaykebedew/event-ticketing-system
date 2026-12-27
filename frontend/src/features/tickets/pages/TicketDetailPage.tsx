@@ -1,5 +1,5 @@
 import {
-  Calendar,
+  CalendarDays,
   Check,
   Copy,
   Download,
@@ -121,7 +121,7 @@ export function TicketDetailPage() {
 
                 <div className="space-y-2.5 pt-1 text-xs sm:text-sm text-slate-200">
                   <div className="flex items-start gap-2.5">
-                    <Calendar
+                    <CalendarDays
                       className="w-4 h-4 shrink-0 mt-0.5 text-indigo-300"
                       aria-hidden="true"
                     />

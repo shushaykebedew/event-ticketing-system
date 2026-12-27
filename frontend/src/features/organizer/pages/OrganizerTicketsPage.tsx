@@ -1,6 +1,6 @@
 import { Eye, Ticket, Trash2, Users } from 'lucide-react';
 import { useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { Badge } from '../../../components/ui/Badge';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
@@ -23,7 +23,6 @@ import {
   formatTicketPrice,
 } from '../../events/utils/formatters';
 import { CheckInBadge } from '../components/CheckInBadge';
-import { TicketDetailsModal } from '../components/TicketDetailsModal';
 import {
   useMyEventOptions,
   useOrganizerTickets,
@@ -40,6 +39,7 @@ const CHECKIN_FILTER_OPTIONS: readonly SelectOption[] = [
 
 export function OrganizerTicketsPage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const isSystemAdmin = Boolean(user?.is_staff);
   const { slug: routeSlug } = useParams<{ slug?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -47,7 +47,6 @@ export function OrganizerTicketsPage() {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [checkInFilter, setCheckInFilter] = useState<CheckInFilter>('all');
-  const [viewTarget, setViewTarget] = useState<OrganizerTicket | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<OrganizerTicket | null>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
@@ -240,7 +239,15 @@ export function OrganizerTicketsPage() {
                           <RowAction
                             icon={Eye}
                             label="View"
-                            onClick={() => setViewTarget(ticket)}
+                            onClick={() =>
+                              navigate(`/organizer/tickets/${ticket.id}`, {
+                                state: {
+                                  backTo: eventSlug
+                                    ? `/organizer/events/${eventSlug}/tickets`
+                                    : '/organizer/tickets',
+                                },
+                              })
+                            }
                           />
                           {isSystemAdmin && !ticket.is_checked_in ? (
                             <RowAction
@@ -262,13 +269,6 @@ export function OrganizerTicketsPage() {
       )}
 
       <Pagination page={page} count={data?.count ?? 0} onChange={setPage} />
-
-      {viewTarget ? (
-        <TicketDetailsModal
-          ticket={viewTarget}
-          onClose={() => setViewTarget(null)}
-        />
-      ) : null}
 
       {deleteTarget ? (
         <ConfirmDialog

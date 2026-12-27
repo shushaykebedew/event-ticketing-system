@@ -16,6 +16,7 @@ import {
   fetchMyEventOptions,
   fetchMyEvents,
   fetchMyEventSummary,
+  fetchOrganizerTicket,
   fetchOrganizerTickets,
   publishEventRequest,
   setEventDoorStaffRequest,
@@ -60,6 +61,14 @@ export function useOrganizerTickets(params: OrganizerTicketsParams) {
     queryKey: ['events', 'tickets', params],
     queryFn: () => fetchOrganizerTickets(params),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useOrganizerTicket(ticketId: number | undefined) {
+  return useQuery<OrganizerTicket, ApiClientError>({
+    queryKey: ['events', 'tickets', 'detail', ticketId],
+    queryFn: () => fetchOrganizerTicket(ticketId!),
+    enabled: Number.isFinite(ticketId) && (ticketId ?? 0) > 0,
   });
 }
 

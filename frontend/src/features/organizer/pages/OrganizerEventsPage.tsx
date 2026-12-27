@@ -1,14 +1,14 @@
 import {
-  Ban,
-  Calendar,
+  CalendarDays,
+  CalendarPlus,
+  CalendarX2,
   Eye,
   MoreHorizontal,
   Pencil,
-  PlusCircle,
   Send,
   Ticket,
   Trash2,
-  Users,
+  UserCheck,
 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -34,7 +34,6 @@ import {
 } from '../../events/utils/formatters';
 import { CapacityBar } from '../components/CapacityBar';
 import { DoorStaffModal } from '../components/DoorStaffModal';
-import { EventDetailsModal } from '../components/EventDetailsModal';
 import {
   useCancelEvent,
   useDeleteEvent,
@@ -61,7 +60,6 @@ export function OrganizerEventsPage() {
   });
   const events = data?.results ?? [];
 
-  const [viewTarget, setViewTarget] = useState<OrganizerEvent | null>(null);
   const [staffTarget, setStaffTarget] = useState<OrganizerEvent | null>(null);
   const [publishTarget, setPublishTarget] = useState<OrganizerEvent | null>(
     null,
@@ -92,7 +90,7 @@ export function OrganizerEventsPage() {
     if (event.status !== 'cancelled') {
       items.push({
         label: 'Manage Door Staff',
-        icon: <Users className="w-4 h-4" aria-hidden="true" />,
+        icon: <UserCheck className="w-4 h-4" aria-hidden="true" />,
         onSelect: () => setStaffTarget(event),
       });
     }
@@ -106,7 +104,7 @@ export function OrganizerEventsPage() {
     if (event.status !== 'cancelled') {
       items.push({
         label: 'Cancel Event',
-        icon: <Ban className="w-4 h-4" aria-hidden="true" />,
+        icon: <CalendarX2 className="w-4 h-4" aria-hidden="true" />,
         variant: 'danger',
         onSelect: () => setCancelTarget(event),
       });
@@ -134,7 +132,7 @@ export function OrganizerEventsPage() {
         actions={
           <Button
             onClick={() => navigate('/organizer/events/new')}
-            leftIcon={<PlusCircle className="w-4 h-4" aria-hidden="true" />}
+            leftIcon={<CalendarPlus className="w-4 h-4" aria-hidden="true" />}
           >
             Create Event
           </Button>
@@ -181,7 +179,7 @@ export function OrganizerEventsPage() {
         <Card>
           <CardContent>
             <EmptyState
-              icon={<Calendar className="w-5 h-5" aria-hidden="true" />}
+              icon={<CalendarDays className="w-5 h-5" aria-hidden="true" />}
               title={
                 statusFilter === 'all'
                   ? 'No events created yet'
@@ -250,7 +248,7 @@ export function OrganizerEventsPage() {
                         <RowAction
                           icon={Eye}
                           label="View"
-                          onClick={() => setViewTarget(event)}
+                          onClick={() => navigate(`/organizer/events/${event.slug}`)}
                         />
                         <Dropdown
                           align="right"
@@ -279,13 +277,6 @@ export function OrganizerEventsPage() {
       )}
 
       <Pagination page={page} count={data?.count ?? 0} onChange={setPage} />
-
-      {viewTarget ? (
-        <EventDetailsModal
-          event={viewTarget}
-          onClose={() => setViewTarget(null)}
-        />
-      ) : null}
 
       {staffTarget ? (
         <DoorStaffModal

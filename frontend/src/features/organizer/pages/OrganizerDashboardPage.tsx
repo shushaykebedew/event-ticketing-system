@@ -1,9 +1,8 @@
 import {
-  Calendar,
-  CheckCircle2,
-  PlusCircle,
-  QrCode,
+  CalendarDays,
+  CalendarPlus,
   Ticket,
+  TicketCheck,
   Users,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -52,7 +51,7 @@ export function OrganizerDashboardPage() {
         actions={
           <Button
             onClick={() => navigate('/organizer/events/new')}
-            leftIcon={<PlusCircle className="w-4 h-4" aria-hidden="true" />}
+            leftIcon={<CalendarPlus className="w-4 h-4" aria-hidden="true" />}
           >
             Create Event
           </Button>
@@ -85,7 +84,7 @@ export function OrganizerDashboardPage() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Total Events"
-              icon={Calendar}
+              icon={CalendarDays}
               value={totalEvents}
               note={`${publishedCount} published · ${draftCount} ${draftCount === 1 ? 'draft' : 'drafts'} · ${cancelledCount} cancelled`}
             />
@@ -99,7 +98,7 @@ export function OrganizerDashboardPage() {
             />
             <StatCard
               label="Checked-In Admissions"
-              icon={QrCode}
+              icon={TicketCheck}
               value={totalCheckedIn}
               note="Verified gate admissions"
               progress={{ part: totalCheckedIn, whole: totalTicketsSold, label: 'of sold tickets admitted' }}
@@ -109,7 +108,7 @@ export function OrganizerDashboardPage() {
           <Card>
             <CardHeader className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <CheckCircle2
+                <CalendarDays
                   className="w-4 h-4 text-brand"
                   aria-hidden="true"
                 />
@@ -181,10 +180,10 @@ export function OrganizerDashboardPage() {
                         </td>
                         <td data-label="Actions">
                           <Link
-                            to={`/organizer/events/${event.slug}/edit`}
-                            className="text-xs font-medium text-brand hover:underline"
+                            to={`/organizer/events/${event.slug}`}
+                            className="text-xs font-semibold text-brand hover:underline"
                           >
-                            {event.status === 'cancelled' ? 'View' : 'Manage'}
+                            View
                           </Link>
                         </td>
                       </tr>

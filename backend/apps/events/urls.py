@@ -10,6 +10,7 @@ from apps.events.views import (
     EventTicketListView,
     MyEventListView,
     MyEventSummaryView,
+    OrganizerTicketDetailView,
     OrganizerTicketListView,
 )
 
@@ -24,6 +25,11 @@ urlpatterns = [
         "mine/tickets/",
         OrganizerTicketListView.as_view(),
         name="organizer-ticket-list",
+    ),
+    path(
+        "mine/tickets/<int:pk>/",
+        OrganizerTicketDetailView.as_view(),
+        name="organizer-ticket-detail",
     ),
     path(
         "<slug:slug>/door-staff/",
